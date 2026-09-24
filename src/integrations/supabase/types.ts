@@ -96,8 +96,10 @@ export type Database = {
         Row: {
           available: boolean
           created_at: string
+          description: string
           display_order: number
           id: string
+          image_url: string | null
           name: string
           option_group: string
           price_cents: number
@@ -107,8 +109,10 @@ export type Database = {
         Insert: {
           available?: boolean
           created_at?: string
+          description?: string
           display_order?: number
           id?: string
+          image_url?: string | null
           name: string
           option_group: string
           price_cents?: number
@@ -118,8 +122,10 @@ export type Database = {
         Update: {
           available?: boolean
           created_at?: string
+          description?: string
           display_order?: number
           id?: string
+          image_url?: string | null
           name?: string
           option_group?: string
           price_cents?: number
