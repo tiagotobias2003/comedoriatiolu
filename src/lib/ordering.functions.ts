@@ -1,0 +1,172 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database, Json } from "@/integrations/supabase/types";
+
+const cartItemSchema = z.object({
+  menuItemId: z.string().uuid(),
+  quantity: z.number().int().min(1).max(20),
+  selectionIds: z.array(z.string().uuid()).max(3),
+  notes: z.string().trim().max(240).default(""),
+});
+
+const createOrderSchema = z.object({
+  customerName: z.string().trim().min(2).max(100),
+  customerPhone: z.string().trim().min(8).max(24),
+  fulfillmentType: z.enum(["pickup", "delivery"]),
+  neighborhoodId: z.string().uuid().nullable(),
+  address: z.string().trim().max(180).nullable(),
+  addressNumber: z.string().trim().max(20).nullable(),
+  addressComplement: z.string().trim().max(120).nullable(),
+  paymentMethod: z.enum(["pix", "cash", "debit_card", "credit_card", "digital_wallet"]),
+  changeForCents: z.number().int().min(0).nullable(),
+  notes: z.string().trim().max(400).default(""),
+  items: z.array(cartItemSchema).min(1).max(30),
+});
+
+function publicClient() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+      headers.set("apikey", key);
+      return fetch(input, { ...init, headers });
+    } },
+  });
+}
+
+async function requireManager(context: { supabase: ReturnType<typeof publicClient>; userId: string }) {
+  const [{ data: admin }, { data: manager }] = await Promise.all([
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "gerente" }),
+  ]);
+  if (!admin && !manager) throw new Error("Acesso restrito à administração.");
+}
+
+export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () => {
+  const client = publicClient();
+  const [items, options, neighborhoods] = await Promise.all([
+    client.from("menu_items").select("id,slug,name,description,category,price_cents,included_sides,protein_group,available,display_order").eq("available", true).order("display_order"),
+    client.from("menu_options").select("id,slug,name,option_group,available,display_order").eq("available", true).order("display_order"),
+    client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
+  ]);
+  const error = items.error ?? options.error ?? neighborhoods.error;
+  if (error) throw new Error("Não foi possível carregar o cardápio agora.");
+  return { items: items.data ?? [], options: options.data ?? [], neighborhoods: neighborhoods.data ?? [] };
+});
+
+export const createPublicOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => createOrderSchema.parse(input))
+  .handler(async ({ data }) => {
+    const client = publicClient();
+    const ids = [...new Set(data.items.map((item) => item.menuItemId))];
+    const optionIds = [...new Set(data.items.flatMap((item) => item.selectionIds))];
+    const [{ data: menuItems, error: itemError }, { data: options, error: optionError }] = await Promise.all([
+      client.from("menu_items").select("id,name,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
+      optionIds.length ? client.from("menu_options").select("id,name,option_group,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (itemError || optionError || !menuItems || menuItems.length !== ids.length) throw new Error("Um item do carrinho não está mais disponível.");
+    const optionMap = new Map((options ?? []).map((option) => [option.id, option]));
+    const menuMap = new Map(menuItems.map((item) => [item.id, item]));
+    const pricedItems = data.items.map((item) => {
+      const menuItem = menuMap.get(item.menuItemId);
+      if (!menuItem) throw new Error("Item indisponível.");
+      const selected = item.selectionIds.map((id) => optionMap.get(id));
+      if (selected.some((option) => !option)) throw new Error("Uma opção selecionada não está disponível.");
+      const sides = selected.filter((option) => option?.option_group === "side");
+      const proteins = selected.filter((option) => option?.option_group === `${menuItem.protein_group}_protein`);
+      if (menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) {
+        throw new Error(`Confira a montagem do ${menuItem.name}.`);
+      }
+      if (menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
+      return { ...item, menuItem, selections: selected.map((option) => ({ id: option?.id, name: option?.name })) };
+    });
+    const subtotal = pricedItems.reduce((sum, item) => sum + item.menuItem.price_cents * item.quantity, 0);
+    let deliveryFee = 0;
+    if (data.fulfillmentType === "delivery") {
+      if (!data.neighborhoodId || !data.address || !data.addressNumber) throw new Error("Informe o bairro e o endereço da entrega.");
+      const { data: neighborhood } = await client.from("delivery_neighborhoods").select("fee_cents").eq("id", data.neighborhoodId).eq("available", true).maybeSingle();
+      if (!neighborhood) throw new Error("Bairro indisponível para entrega.");
+      deliveryFee = neighborhood.fee_cents;
+    }
+    if (data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
+      customer_name: data.customerName,
+      customer_phone: data.customerPhone,
+      fulfillment_type: data.fulfillmentType,
+      neighborhood_id: data.fulfillmentType === "delivery" ? data.neighborhoodId : null,
+      address: data.fulfillmentType === "delivery" ? data.address : null,
+      address_number: data.fulfillmentType === "delivery" ? data.addressNumber : null,
+      address_complement: data.fulfillmentType === "delivery" ? data.addressComplement : null,
+      payment_method: data.paymentMethod,
+      change_for_cents: data.paymentMethod === "cash" ? data.changeForCents : null,
+      notes: data.notes,
+      subtotal_cents: subtotal,
+      delivery_fee_cents: deliveryFee,
+      total_cents: subtotal + deliveryFee,
+    }).select("id,order_number,total_cents").single();
+    if (orderError || !order) throw new Error("Não foi possível registrar o pedido.");
+    const { error: itemsError } = await supabaseAdmin.from("order_items").insert(pricedItems.map((item) => ({
+      order_id: order.id,
+      menu_item_id: item.menuItem.id,
+      item_name: item.menuItem.name,
+      quantity: item.quantity,
+      unit_price_cents: item.menuItem.price_cents,
+      selections: item.selections as Json,
+      notes: item.notes,
+    })));
+    if (itemsError) {
+      await supabaseAdmin.from("orders").delete().eq("id", order.id);
+      throw new Error("Não foi possível salvar os itens do pedido.");
+    }
+    return { orderNumber: order.order_number, totalCents: order.total_cents };
+  });
+
+export const getOrderAdminData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireManager(context);
+    const [items, neighborhoods, orders] = await Promise.all([
+      context.supabase.from("menu_items").select("*").order("display_order"),
+      context.supabase.from("delivery_neighborhoods").select("*").order("display_order"),
+      context.supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }).limit(50),
+    ]);
+    const error = items.error ?? neighborhoods.error ?? orders.error;
+    if (error) throw new Error("Não foi possível carregar a operação.");
+    return { items: items.data ?? [], neighborhoods: neighborhoods.data ?? [], orders: orders.data ?? [] };
+  });
+
+export const updateMenuPrice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), priceCents: z.number().int().min(0), available: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    const { error } = await context.supabase.from("menu_items").update({ price_cents: data.priceCents, available: data.available, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error("Não foi possível alterar o item.");
+    return { ok: true };
+  });
+
+export const updateNeighborhoodFee = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), feeCents: z.number().int().min(0), available: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    const { error } = await context.supabase.from("delivery_neighborhoods").update({ fee_cents: data.feeCents, available: data.available, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error("Não foi possível alterar a taxa.");
+    return { ok: true };
+  });
+
+export const updateOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), status: z.enum(["received", "confirmed", "preparing", "ready", "out_for_delivery", "completed", "cancelled"]) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    const { error } = await context.supabase.from("orders").update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error("Não foi possível atualizar o pedido.");
+    return { ok: true };
+  });
