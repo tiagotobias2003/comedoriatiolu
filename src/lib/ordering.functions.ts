@@ -9,7 +9,7 @@ const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
   quantity: z.number().int().min(1).max(20),
   selectionIds: z.array(z.string().uuid()).max(20),
-  extraIds: z.array(z.string().uuid()).max(20).default([]),
+  extras: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(5) })).max(10).default([]),
   notes: z.string().trim().max(240).default(""),
 });
 
@@ -83,7 +83,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     const client = publicClient();
     const ids = [...new Set(data.items.map((item) => item.menuItemId))];
     const optionIds = [...new Set(data.items.flatMap((item) => item.selectionIds))];
-    const extraIds = [...new Set(data.items.flatMap((item) => item.extraIds))];
+    const extraIds = [...new Set(data.items.flatMap((item) => item.extras.map((extra) => extra.id)))];
     const [{ data: menuItems, error: itemError }, { data: options, error: optionError }, { data: extras, error: extrasError }] = await Promise.all([
       client.from("menu_items").select("id,name,category,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
       optionIds.length ? client.from("menu_options").select("id,name,option_group,price_cents,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
@@ -98,8 +98,8 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       if (!menuItem) throw new Error("Item indisponível.");
       const selected = item.selectionIds.map((id) => optionMap.get(id));
       if (selected.some((option) => !option)) throw new Error("Uma opção selecionada não está disponível.");
-      const selectedExtras = item.extraIds.map((id) => extraMap.get(id));
-      if (selectedExtras.some((extra) => !extra)) throw new Error("Um extra selecionado não está disponível.");
+      const selectedExtras = item.extras.map(({ id, quantity }) => ({ extra: extraMap.get(id), quantity }));
+      if (selectedExtras.some(({ extra }) => !extra)) throw new Error("Um extra selecionado não está disponível.");
       const sides = selected.filter((option) => option?.option_group === "side");
       const proteins = selected.filter((option) => option?.option_group === `${menuItem.protein_group}_protein`);
       if (menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) {
@@ -107,14 +107,14 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       }
       if (menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
       if (menuItem.category !== "sanduiche" && selectedExtras.length > 0) throw new Error("Extras são permitidos apenas nos lanches.");
-      const extrasTotal = selectedExtras.reduce((sum, extra) => sum + (extra?.price_cents ?? 0), 0);
+      const extrasTotal = selectedExtras.reduce((sum, { extra, quantity }) => sum + (extra?.price_cents ?? 0) * quantity, 0);
       return {
         ...item,
         menuItem,
         unitPriceCents: menuItem.price_cents + extrasTotal,
         selections: [
           ...selected.map((option) => ({ id: option?.id, name: option?.name, price_cents: option?.price_cents ?? 0, type: "choice" })),
-          ...selectedExtras.map((extra) => ({ id: extra?.id, name: extra?.name, price_cents: extra?.price_cents ?? 0, type: "extra" })),
+          ...selectedExtras.map(({ extra, quantity }) => ({ id: extra?.id, name: extra?.name, price_cents: extra?.price_cents ?? 0, quantity, type: "extra" })),
         ],
       };
     });
