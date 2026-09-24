@@ -62,9 +62,9 @@
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
   --color-glass-border: var(--glass-border);
-  --font-display: "Alfa Slab One", serif;
-  --font-sans: "Fira Sans Condensed", sans-serif;
-  --font-hand: "Nothing You Could Do", cursive;
+  --font-display: "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --font-hand: "Inter", sans-serif;
 }
 
 :root {
