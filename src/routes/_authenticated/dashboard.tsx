@@ -6,6 +6,7 @@ import { Bike, Boxes, Calculator, ChartNoAxesCombined, ChevronRight, CircleDolla
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureCurrentUserProfile } from "@/lib/profile.functions";
+import { OrderingAdmin } from "@/components/admin/ordering-admin";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -39,6 +40,7 @@ function DashboardPage(){
       <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[{l:"Faturamento",v:"R$ 3.420",d:"+12% vs ontem",c:"text-accent"},{l:"Pedidos",v:"84",d:"6 em andamento"},{l:"Ticket médio",v:"R$ 40,71",d:"balcão + delivery"},{l:"CMV estimado",v:"31,4%",d:"meta: até 32%",c:"text-accent"}].map(x=><article key={x.l} className="glass-panel rounded-2xl p-4"><p className="text-xs font-bold uppercase text-muted-foreground">{x.l}</p><p className="font-display mt-1 text-2xl font-bold">{x.v}</p><p className={`mt-1 text-xs font-bold ${x.c??"text-muted-foreground"}`}>{x.d}</p></article>)}
       </section>
+      <OrderingAdmin />
       <section className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_.7fr]">
         <article className="glass-panel rounded-[28px] p-5"><div className="flex items-center justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">Operação</p><h2 className="font-display text-xl font-bold">Pedidos recentes</h2></div><Button variant="ghost" size="sm">Ver todos <ChevronRight/></Button></div><div className="mt-4 space-y-2">{orders.map((o,i)=><div key={o.id} className="glass-soft flex items-center gap-3 rounded-2xl px-4 py-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-xs font-extrabold">{o.id}</span><div className="min-w-0"><p className="truncate text-sm font-extrabold">{o.name}</p><p className="text-xs text-muted-foreground">{o.detail}</p></div><div className="ml-auto text-right"><p className="text-sm font-extrabold">{o.value}</p><p className={i===2?"text-xs font-bold text-accent":"text-xs font-bold text-primary"}>{o.status}</p></div></div>)}</div></article>
         <article className="glass-panel rounded-[28px] p-5"><div className="flex items-center justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">Estoque</p><h2 className="font-display text-xl font-bold">Atenção hoje</h2></div><Boxes className="text-primary"/></div><div className="mt-4 space-y-4">{[{n:"Queijo coalho",q:"1,8 kg",w:"w-[28%]"},{n:"Filé de tilápia",q:"2,4 kg",w:"w-[38%]"},{n:"Macaxeira",q:"5,2 kg",w:"w-[55%]"}].map(x=><div key={x.n}><div className="flex justify-between text-sm"><span className="font-bold">{x.n}</span><span className="text-muted-foreground">{x.q}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-glass-strong"><div className={`h-full rounded-full bg-primary ${x.w}`}/></div></div>)}</div></article>
