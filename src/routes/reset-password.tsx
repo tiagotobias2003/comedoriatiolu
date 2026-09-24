@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
+  ssr: false,
   head: () => ({ meta: [
     { title: "Nova senha — Comedoria do Tio Lú" },
     { name: "description", content: "Defina uma nova senha para acessar o sistema da Comedoria do Tio Lú." },

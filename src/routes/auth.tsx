@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 
 export const Route = createFileRoute("/auth")({
+  ssr: false,
   head: () => ({ meta: [
     { title: "Entrar — Comedoria do Tio Lú" },
     { name: "description", content: "Acesso seguro ao sistema de vendas e gestão da Comedoria do Tio Lú." },
