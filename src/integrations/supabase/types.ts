@@ -52,6 +52,7 @@ export type Database = {
           description: string
           display_order: number
           id: string
+          image_url: string | null
           included_sides: number
           name: string
           price_cents: number
@@ -66,6 +67,7 @@ export type Database = {
           description?: string
           display_order?: number
           id?: string
+          image_url?: string | null
           included_sides?: number
           name: string
           price_cents: number
@@ -80,6 +82,7 @@ export type Database = {
           description?: string
           display_order?: number
           id?: string
+          image_url?: string | null
           included_sides?: number
           name?: string
           price_cents?: number
