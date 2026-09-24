@@ -6,6 +6,7 @@
 - [x] Pedidos online, preços, disponibilidade e taxas por bairro na área da equipe
 - [x] Fotos reais e descrições editáveis para cada item do cardápio
 - [x] Escolha direta dos pratos e extras editáveis para os lanches
+- [ ] Cardápio inicia por guarnições e proteínas com fotos; café regional em montagem livre por opção
 - [ ] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [ ] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação
