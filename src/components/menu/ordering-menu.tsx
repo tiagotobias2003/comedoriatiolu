@@ -13,11 +13,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { createPublicOrder } from "@/lib/ordering.functions";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
-import regionalPlateAsset from "@/assets/cardapio-prato-regional.jpg.asset.json";
 
 type MenuData = {
   items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
-  options: Array<{ id: string; slug: string; name: string; option_group: string; price_cents: number; available: boolean; display_order: number }>;
+  options: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; option_group: string; price_cents: number; available: boolean; display_order: number }>;
   extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number }>;
   neighborhoods: Array<{ id: string; name: string; fee_cents: number; available: boolean; display_order: number }>;
 };
@@ -29,6 +28,8 @@ const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "curren
 
 export function OrderingMenu({ data }: { data: MenuData }) {
   const [sandwichBuilder, setSandwichBuilder] = useState<MenuItem | null>(null);
+  const [plateQuantities, setPlateQuantities] = useState<Record<string,number>>({});
+  const [plateNotes, setPlateNotes] = useState("");
   const [extraQuantities, setExtraQuantities] = useState<Record<string,number>>({});
   const [itemNotes, setItemNotes] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -42,7 +43,8 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const orderMutation = useMutation({ mutationFn: createOrder, onSuccess: (result) => { setConfirmed(result); setCart([]); setCheckout(false); setCartOpen(false); } });
 
   const sides = data.options.filter((option) => option.option_group === "side");
-  const plates = data.items.filter((item) => item.category === "prato");
+  const plate = data.items.find((item) => item.category === "prato");
+  const proteins = data.options.filter((option) => option.option_group === "regular_protein" || option.option_group === "special_protein");
   const sandwiches = data.items.filter((item) => item.category === "sanduiche");
   const subtotal = cart.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);
   const deliveryFee = fulfillment === "delivery" ? data.neighborhoods.find((item) => item.id === neighborhoodId)?.fee_cents ?? 0 : 0;
@@ -50,11 +52,12 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 
   function addItem(item: MenuItem, selectionIds: string[] = [], selectionNames: string[] = [], notes = "", extras: Array<{id:string;quantity:number}> = []) {
     const extrasPrice=extras.reduce((sum,entry)=>sum+(data.extras.find((extra)=>extra.id===entry.id)?.price_cents??0)*entry.quantity,0);
+    const optionsPrice=selectionIds.reduce((sum,id)=>sum+(data.options.find((option)=>option.id===id)?.price_cents??0),0);
     const key = `${item.id}-${selectionIds.join("-")}-${extras.map((entry)=>`${entry.id}:${entry.quantity}`).join("-")}-${notes}`;
     setCart((current) => {
       const existing = current.find((entry) => entry.key === key);
       if (existing) return current.map((entry) => entry.key === key ? { ...entry, quantity: entry.quantity + 1 } : entry);
-      return [...current, { key, menuItemId: item.id, name: item.name, quantity: 1, priceCents: item.price_cents+extrasPrice, selectionIds, extras, selectionNames, notes }];
+      return [...current, { key, menuItemId: item.id, name: item.name, quantity: 1, priceCents: item.price_cents+extrasPrice+optionsPrice, selectionIds, extras, selectionNames, notes }];
     });
     setCartOpen(true);
   }

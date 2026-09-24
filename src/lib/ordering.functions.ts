@@ -86,7 +86,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     const optionIds = [...new Set(data.items.flatMap((item) => item.selectionIds))];
     const extraIds = [...new Set(data.items.flatMap((item) => item.extras.map((extra) => extra.id)))];
     const [{ data: menuItems, error: itemError }, { data: options, error: optionError }, { data: extras, error: extrasError }] = await Promise.all([
-      client.from("menu_items").select("id,name,category,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
+      client.from("menu_items").select("id,slug,name,category,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
       optionIds.length ? client.from("menu_options").select("id,name,option_group,price_cents,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
       extraIds.length ? client.from("sandwich_extras").select("id,name,price_cents,available").in("id", extraIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
     ]);
