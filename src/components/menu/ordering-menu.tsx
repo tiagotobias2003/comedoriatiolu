@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { createPublicOrder } from "@/lib/ordering.functions";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
-import regionalPlate from "@/assets/cardapio-prato-regional.jpg";
+import regionalPlateAsset from "@/assets/cardapio-prato-regional.jpg.asset.json";
 
 type MenuData = {
   items: Array<{ id: string; slug: string; name: string; description: string; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
@@ -97,7 +97,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
     </header>
 
     <section className="relative min-h-[82svh] overflow-hidden pt-20">
-      <img src={regionalPlate} alt="Prato regional com cuscuz, macaxeira e carne de sol" width={1600} height={1008} className="absolute inset-0 h-full w-full object-cover object-[68%_center]"/>
+      <img src={regionalPlateAsset.url} alt="Prato regional com cuscuz, macaxeira e carne de sol" width={1600} height={1008} className="absolute inset-0 h-full w-full object-cover object-[68%_center]"/>
       <div className="absolute inset-0 bg-gradient-to-r from-foreground via-foreground/80 to-foreground/15"/>
       <div className="relative mx-auto flex min-h-[calc(82svh-5rem)] max-w-7xl items-end px-5 py-14 sm:px-8 lg:py-20">
         <div className="max-w-2xl text-primary-foreground"><p className="font-hand text-3xl text-secondary sm:text-4xl">Café Regional</p><h1 className="font-display mt-1 text-5xl font-bold leading-none sm:text-7xl">Monte seu prato</h1><p className="mt-5 max-w-xl text-lg font-semibold text-primary-foreground/85">Escolha sua guarnição, sua proteína e deixe o resto com a gente.</p><Button asChild variant="pos" size="touch" className="mt-8"><a href="#pratos">Fazer meu pedido <ChevronRight/></a></Button></div>
@@ -141,7 +141,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       <form onSubmit={submitOrder} className="space-y-5"><div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" name="customerName" required/><Field label="WhatsApp" name="customerPhone" type="tel" required/></div>
         {fulfillment==="delivery"&&<><div><Label>Bairro</Label><Select value={neighborhoodId} onValueChange={setNeighborhoodId}><SelectTrigger className="mt-2 h-11"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger><SelectContent>{data.neighborhoods.map((item)=><SelectItem key={item.id} value={item.id}>{item.name} · {money(item.fee_cents)}</SelectItem>)}</SelectContent></Select></div><div className="grid grid-cols-[1fr_100px] gap-3"><Field label="Endereço" name="address" required/><Field label="Número" name="addressNumber" required/></div><Field label="Complemento" name="addressComplement"/></>}
-        <div><Label>Pagamento</Label><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{[["pix","Pix"],["cash","Dinheiro"],["debit_card","Débito"],["credit_card","Crédito"],["digital_wallet","Carteira digital"]].map(([id,label])=><Choice key={id} active={payment===id} onClick={()=>setPayment(id)}>{label}</Choice>)}</div></div>
+        <div><Label>Pagamento</Label><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{[["pix","Pix"],["cash","Dinheiro"],["debit_card","Débito"],["credit_card","Crédito"],["digital_wallet","Carteira digital"]].map(([id,label])=><Choice key={id} active={payment===id} onClick={()=>setPayment(id ?? "pix")}>{label}</Choice>)}</div></div>
         {payment==="cash"&&<Field label="Troco para" name="changeFor" placeholder="Ex.: 100,00"/>}<div><Label htmlFor="order-notes">Observações do pedido</Label><Textarea id="order-notes" name="orderNotes" className="mt-2" maxLength={400}/></div>
         {orderMutation.error&&<p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-bold text-destructive">{orderMutation.error.message}</p>}
         <div className="rounded-xl bg-muted p-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Entrega</span><strong>{money(deliveryFee)}</strong></div><div className="mt-3 flex justify-between border-t pt-3 text-lg"><strong>Total</strong><strong>{money(subtotal+deliveryFee)}</strong></div></div>
