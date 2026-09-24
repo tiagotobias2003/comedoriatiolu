@@ -92,23 +92,26 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </div>
     </header>
 
-    <section className="relative min-h-[82svh] overflow-hidden pt-20">
-      <img src={regionalPlateAsset.url} alt="Prato regional com cuscuz, macaxeira e carne de sol" width={1600} height={1008} className="absolute inset-0 h-full w-full object-cover object-[68%_center]"/>
-      <div className="absolute inset-0 bg-gradient-to-r from-foreground via-foreground/80 to-foreground/15"/>
-      <div className="relative mx-auto flex min-h-[calc(82svh-5rem)] max-w-7xl items-end px-5 py-14 sm:px-8 lg:py-20">
-        <div className="max-w-2xl text-primary-foreground"><p className="font-hand text-3xl text-secondary sm:text-4xl">Café Regional</p><h1 className="font-display mt-1 text-5xl font-bold leading-none sm:text-7xl">Monte seu prato</h1><p className="mt-5 max-w-xl text-lg font-semibold text-primary-foreground/85">Escolha sua guarnição, sua proteína e deixe o resto com a gente.</p><Button asChild variant="pos" size="touch" className="mt-8"><a href="#pratos">Fazer meu pedido <ChevronRight/></a></Button></div>
+    <section id="opcoes" className="cordel-paper scroll-mt-20 px-5 pb-16 pt-32 sm:px-8 lg:pb-24 lg:pt-36">
+      <div className="mx-auto max-w-7xl">
+        <SectionTitle step="1" script="Café Regional" title="Guarnições e proteínas" />
+        <p className="mt-4 max-w-2xl text-muted-foreground">Escolha quantas porções quiser. Cada opção possui seu próprio valor.</p>
+        <h3 className="mt-10 text-2xl font-extrabold">Guarnições</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sides.map((option)=><OptionShowcaseCard key={option.id} option={option}/>)}</div>
+        <h3 className="mt-12 text-2xl font-extrabold">Proteínas e especiais</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{proteins.map((option)=><OptionShowcaseCard key={option.id} option={option}/>)}</div>
       </div>
     </section>
 
-    <section id="pratos" className="cordel-paper scroll-mt-20 px-5 py-16 sm:px-8 lg:py-24">
+    <section id="pedido" className="bg-card px-5 py-16 sm:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
-        <SectionTitle step="1" script="Do seu jeito" title="Escolha seu prato" />
-        <div className="mt-8 grid items-start gap-5 md:grid-cols-3">{plates.map((item) => <PlateCard key={item.id} item={item} sides={sides} proteins={data.options.filter((option)=>option.option_group===`${item.protein_group}_protein`)} onAdd={addItem}/>)}</div>
+        <SectionTitle step="2" script="Do seu jeito" title="Monte seu prato" />
+        {plate?<FreePlateBuilder item={plate} options={[...sides,...proteins]} quantities={plateQuantities} setQuantities={setPlateQuantities} notes={plateNotes} setNotes={setPlateNotes} onAdd={()=>{const entries=Object.entries(plateQuantities).filter(([,quantity])=>quantity>0);const ids=entries.flatMap(([id,quantity])=>Array.from({length:quantity},()=>id));const names=entries.map(([id,quantity])=>`${quantity}× ${data.options.find((option)=>option.id===id)?.name??"Opção"}`);addItem(plate,ids,names,plateNotes);setPlateQuantities({});setPlateNotes("");}}/>:<p className="mt-8 text-muted-foreground">Montagem temporariamente indisponível.</p>}
       </div>
     </section>
 
     <section className="bg-foreground px-5 py-16 text-primary-foreground sm:px-8 lg:py-24">
-      <div className="mx-auto max-w-7xl"><SectionTitle step="2" script="Entre dois pães" title="Lanches" inverse />
+      <div className="mx-auto max-w-7xl"><SectionTitle step="3" script="Entre dois pães" title="Lanches" inverse />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openSandwichBuilder(item)} action="Escolher extras" dark />)}</div>
       </div>
     </section>
