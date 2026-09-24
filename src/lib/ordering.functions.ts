@@ -8,7 +8,8 @@ import type { Database, Json } from "@/integrations/supabase/types";
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
   quantity: z.number().int().min(1).max(20),
-  selectionIds: z.array(z.string().uuid()).max(3),
+  selectionIds: z.array(z.string().uuid()).max(20),
+  extras: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(5) })).max(10).default([]),
   notes: z.string().trim().max(240).default(""),
 });
 
@@ -49,15 +50,17 @@ async function requireManager(context: { supabase: ReturnType<typeof publicClien
 
 export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () => {
   const client = publicClient();
-  const [items, options, neighborhoods] = await Promise.all([
+  const [items, options, neighborhoods, extras] = await Promise.all([
     client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order").eq("available", true).order("display_order"),
-    client.from("menu_options").select("id,slug,name,option_group,available,display_order").eq("available", true).order("display_order"),
+    client.from("menu_options").select("id,slug,name,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
+    client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order").eq("available", true).order("display_order"),
   ]);
-  const error = items.error ?? options.error ?? neighborhoods.error;
+  const error = items.error ?? options.error ?? neighborhoods.error ?? extras.error;
   if (error) throw new Error("Não foi possível carregar o cardápio agora.");
   const menuItems = items.data ?? [];
-  const paths = menuItems.flatMap((item) => item.image_url ? [item.image_url] : []);
+  const extraItems = extras.data ?? [];
+  const paths = [...menuItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
   const signedImages = new Map<string, string>();
   if (paths.length) {
     const { data: signed } = await client.storage.from("menu-items").createSignedUrls(paths, 3600);
@@ -70,6 +73,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
     items: menuItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
     options: options.data ?? [],
     neighborhoods: neighborhoods.data ?? [],
+    extras: extraItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
   };
 });
 
@@ -79,27 +83,42 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     const client = publicClient();
     const ids = [...new Set(data.items.map((item) => item.menuItemId))];
     const optionIds = [...new Set(data.items.flatMap((item) => item.selectionIds))];
-    const [{ data: menuItems, error: itemError }, { data: options, error: optionError }] = await Promise.all([
-      client.from("menu_items").select("id,name,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
-      optionIds.length ? client.from("menu_options").select("id,name,option_group,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
+    const extraIds = [...new Set(data.items.flatMap((item) => item.extras.map((extra) => extra.id)))];
+    const [{ data: menuItems, error: itemError }, { data: options, error: optionError }, { data: extras, error: extrasError }] = await Promise.all([
+      client.from("menu_items").select("id,name,category,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
+      optionIds.length ? client.from("menu_options").select("id,name,option_group,price_cents,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
+      extraIds.length ? client.from("sandwich_extras").select("id,name,price_cents,available").in("id", extraIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
     ]);
-    if (itemError || optionError || !menuItems || menuItems.length !== ids.length) throw new Error("Um item do carrinho não está mais disponível.");
+    if (itemError || optionError || extrasError || !menuItems || menuItems.length !== ids.length) throw new Error("Um item do carrinho não está mais disponível.");
     const optionMap = new Map((options ?? []).map((option) => [option.id, option]));
+    const extraMap = new Map((extras ?? []).map((extra) => [extra.id, extra]));
     const menuMap = new Map(menuItems.map((item) => [item.id, item]));
     const pricedItems = data.items.map((item) => {
       const menuItem = menuMap.get(item.menuItemId);
       if (!menuItem) throw new Error("Item indisponível.");
       const selected = item.selectionIds.map((id) => optionMap.get(id));
       if (selected.some((option) => !option)) throw new Error("Uma opção selecionada não está disponível.");
+      const selectedExtras = item.extras.map(({ id, quantity }) => ({ extra: extraMap.get(id), quantity }));
+      if (selectedExtras.some(({ extra }) => !extra)) throw new Error("Um extra selecionado não está disponível.");
       const sides = selected.filter((option) => option?.option_group === "side");
       const proteins = selected.filter((option) => option?.option_group === `${menuItem.protein_group}_protein`);
       if (menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) {
         throw new Error(`Confira a montagem do ${menuItem.name}.`);
       }
       if (menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
-      return { ...item, menuItem, selections: selected.map((option) => ({ id: option?.id, name: option?.name })) };
+      if (menuItem.category !== "sanduiche" && selectedExtras.length > 0) throw new Error("Extras são permitidos apenas nos lanches.");
+      const extrasTotal = selectedExtras.reduce((sum, { extra, quantity }) => sum + (extra?.price_cents ?? 0) * quantity, 0);
+      return {
+        ...item,
+        menuItem,
+        unitPriceCents: menuItem.price_cents + extrasTotal,
+        selections: [
+          ...selected.map((option) => ({ id: option?.id, name: option?.name, price_cents: option?.price_cents ?? 0, type: "choice" })),
+          ...selectedExtras.map(({ extra, quantity }) => ({ id: extra?.id, name: extra?.name, price_cents: extra?.price_cents ?? 0, quantity, type: "extra" })),
+        ],
+      };
     });
-    const subtotal = pricedItems.reduce((sum, item) => sum + item.menuItem.price_cents * item.quantity, 0);
+    const subtotal = pricedItems.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
     let deliveryFee = 0;
     if (data.fulfillmentType === "delivery") {
       if (!data.neighborhoodId || !data.address || !data.addressNumber) throw new Error("Informe o bairro e o endereço da entrega.");
@@ -130,7 +149,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       menu_item_id: item.menuItem.id,
       item_name: item.menuItem.name,
       quantity: item.quantity,
-      unit_price_cents: item.menuItem.price_cents,
+      unit_price_cents: item.unitPriceCents,
       selections: item.selections as Json,
       notes: item.notes,
     })));
@@ -145,15 +164,18 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireManager(context);
-    const [items, neighborhoods, orders] = await Promise.all([
+    const [items, options, extras, neighborhoods, orders] = await Promise.all([
       context.supabase.from("menu_items").select("*").order("display_order"),
+      context.supabase.from("menu_options").select("*").order("option_group").order("display_order"),
+      context.supabase.from("sandwich_extras").select("*").order("display_order"),
       context.supabase.from("delivery_neighborhoods").select("*").order("display_order"),
       context.supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }).limit(50),
     ]);
-    const error = items.error ?? neighborhoods.error ?? orders.error;
+    const error = items.error ?? options.error ?? extras.error ?? neighborhoods.error ?? orders.error;
     if (error) throw new Error("Não foi possível carregar a operação.");
     const menuItems = items.data ?? [];
-    const paths = menuItems.flatMap((item) => item.image_url ? [item.image_url] : []);
+    const extraItems = extras.data ?? [];
+    const paths = [...menuItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
     const signedImages = new Map<string, string>();
     if (paths.length) {
       const { data: signed } = await context.supabase.storage.from("menu-items").createSignedUrls(paths, 3600);
@@ -164,6 +186,8 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
     }
     return {
       items: menuItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
+      options: options.data ?? [],
+      extras: extraItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
       neighborhoods: neighborhoods.data ?? [],
       orders: orders.data ?? [],
     };
@@ -183,6 +207,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
     id: z.string().uuid(),
+    name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(500),
     imagePath: z.string().trim().max(500).nullable(),
   }).parse(input))
@@ -190,11 +215,47 @@ export const updateMenuContent = createServerFn({ method: "POST" })
     await requireManager(context);
     if (data.imagePath && !data.imagePath.startsWith(`items/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
     const { error } = await context.supabase.from("menu_items").update({
+      name: data.name,
       description: data.description,
       image_url: data.imagePath,
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível salvar a foto e a descrição.");
+    return { ok: true };
+  });
+
+export const updateMenuOption = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), name: z.string().trim().min(2).max(100), available: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    const { error } = await context.supabase.from("menu_options").update({ name: data.name, available: data.available, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error("Não foi possível alterar a opção.");
+    return { ok: true };
+  });
+
+export const updateSandwichExtra = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500),
+    imagePath: z.string().trim().max(500).nullable(),
+    priceCents: z.number().int().min(0),
+    available: z.boolean(),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    if (data.imagePath && !data.imagePath.startsWith(`extras/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
+    const { error } = await context.supabase.from("sandwich_extras").update({
+      name: data.name,
+      description: data.description,
+      image_url: data.imagePath,
+      price_cents: data.priceCents,
+      available: data.available,
+      updated_at: new Date().toISOString(),
+    }).eq("id", data.id);
+    if (error) throw new Error("Não foi possível alterar o extra.");
     return { ok: true };
   });
 

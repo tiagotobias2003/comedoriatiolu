@@ -5,6 +5,7 @@
 - [x] Cardápio sertanejo com montagem de pratos, carrinho e checkout para retirada/delivery
 - [x] Pedidos online, preços, disponibilidade e taxas por bairro na área da equipe
 - [x] Fotos reais e descrições editáveis para cada item do cardápio
+- [x] Escolha direta dos pratos e extras editáveis para os lanches
 - [ ] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [ ] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação

@@ -17,19 +17,19 @@ import regionalPlateAsset from "@/assets/cardapio-prato-regional.jpg.asset.json"
 
 type MenuData = {
   items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
-  options: Array<{ id: string; slug: string; name: string; option_group: string; available: boolean; display_order: number }>;
+  options: Array<{ id: string; slug: string; name: string; option_group: string; price_cents: number; available: boolean; display_order: number }>;
+  extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number }>;
   neighborhoods: Array<{ id: string; name: string; fee_cents: number; available: boolean; display_order: number }>;
 };
 
-type CartItem = { key: string; menuItemId: string; name: string; quantity: number; priceCents: number; selectionIds: string[]; selectionNames: string[]; notes: string };
+type CartItem = { key: string; menuItemId: string; name: string; quantity: number; priceCents: number; selectionIds: string[]; extras: Array<{id:string;quantity:number}>; selectionNames: string[]; notes: string };
 type MenuItem = MenuData["items"][number];
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
 export function OrderingMenu({ data }: { data: MenuData }) {
-  const [builder, setBuilder] = useState<MenuItem | null>(null);
-  const [selectedSides, setSelectedSides] = useState<string[]>([]);
-  const [selectedProtein, setSelectedProtein] = useState<string | null>(null);
+  const [sandwichBuilder, setSandwichBuilder] = useState<MenuItem | null>(null);
+  const [extraQuantities, setExtraQuantities] = useState<Record<string,number>>({});
   const [itemNotes, setItemNotes] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -42,31 +42,24 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const orderMutation = useMutation({ mutationFn: createOrder, onSuccess: (result) => { setConfirmed(result); setCart([]); setCheckout(false); setCartOpen(false); } });
 
   const sides = data.options.filter((option) => option.option_group === "side");
-  const proteins = data.options.filter((option) => option.option_group === builder?.protein_group + "_protein");
   const plates = data.items.filter((item) => item.category === "prato");
   const sandwiches = data.items.filter((item) => item.category === "sanduiche");
   const subtotal = cart.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);
   const deliveryFee = fulfillment === "delivery" ? data.neighborhoods.find((item) => item.id === neighborhoodId)?.fee_cents ?? 0 : 0;
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  function openBuilder(item: MenuItem) {
-    setBuilder(item); setSelectedSides([]); setSelectedProtein(null); setItemNotes("");
-  }
-
-  function addItem(item: MenuItem, selectionIds: string[] = [], selectionNames: string[] = [], notes = "") {
-    const key = `${item.id}-${selectionIds.join("-")}-${notes}`;
+  function addItem(item: MenuItem, selectionIds: string[] = [], selectionNames: string[] = [], notes = "", extras: Array<{id:string;quantity:number}> = []) {
+    const extrasPrice=extras.reduce((sum,entry)=>sum+(data.extras.find((extra)=>extra.id===entry.id)?.price_cents??0)*entry.quantity,0);
+    const key = `${item.id}-${selectionIds.join("-")}-${extras.map((entry)=>`${entry.id}:${entry.quantity}`).join("-")}-${notes}`;
     setCart((current) => {
       const existing = current.find((entry) => entry.key === key);
       if (existing) return current.map((entry) => entry.key === key ? { ...entry, quantity: entry.quantity + 1 } : entry);
-      return [...current, { key, menuItemId: item.id, name: item.name, quantity: 1, priceCents: item.price_cents, selectionIds, selectionNames, notes }];
+      return [...current, { key, menuItemId: item.id, name: item.name, quantity: 1, priceCents: item.price_cents+extrasPrice, selectionIds, extras, selectionNames, notes }];
     });
-    setBuilder(null); setCartOpen(true);
+    setCartOpen(true);
   }
 
-  function toggleSide(id: string) {
-    if (!builder) return;
-    setSelectedSides((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < builder.included_sides ? [...current, id] : current);
-  }
+  function openSandwichBuilder(item:MenuItem){setSandwichBuilder(item);setExtraQuantities({});setItemNotes("");}
 
   function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,7 +74,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       paymentMethod: payment as "pix" | "cash" | "debit_card" | "credit_card" | "digital_wallet",
       changeForCents: payment === "cash" && changeText ? Math.round(Number(changeText) * 100) : null,
       notes: String(form.get("orderNotes") ?? ""),
-      items: cart.map((item) => ({ menuItemId: item.menuItemId, quantity: item.quantity, selectionIds: item.selectionIds, notes: item.notes })),
+      items: cart.map((item) => ({ menuItemId: item.menuItemId, quantity: item.quantity, selectionIds: item.selectionIds, extras:item.extras, notes: item.notes })),
     } });
   }
 
@@ -107,28 +100,23 @@ export function OrderingMenu({ data }: { data: MenuData }) {
     <section id="pratos" className="cordel-paper scroll-mt-20 px-5 py-16 sm:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <SectionTitle step="1" script="Do seu jeito" title="Escolha seu prato" />
-        <div className="mt-8 grid gap-5 md:grid-cols-3">{plates.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openBuilder(item)} action="Montar prato" />)}</div>
-        <div className="mt-16 grid gap-8 lg:grid-cols-2">
-          <SimpleMenu title="Guarnições" step="2" items={sides.map((item) => item.name)} />
-          <SimpleMenu title="Proteínas & especiais" step="3" items={data.options.filter((item) => item.option_group !== "side").map((item) => item.name)} />
-        </div>
+        <div className="mt-8 grid items-start gap-5 md:grid-cols-3">{plates.map((item) => <PlateCard key={item.id} item={item} sides={sides} proteins={data.options.filter((option)=>option.option_group===`${item.protein_group}_protein`)} onAdd={addItem}/>)}</div>
       </div>
     </section>
 
     <section className="bg-foreground px-5 py-16 text-primary-foreground sm:px-8 lg:py-24">
-      <div className="mx-auto max-w-7xl"><SectionTitle step="4" script="Entre dois pães" title="Sanduíches especiais" inverse />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => addItem(item)} action="Adicionar" dark />)}</div>
+      <div className="mx-auto max-w-7xl"><SectionTitle step="2" script="Entre dois pães" title="Lanches" inverse />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openSandwichBuilder(item)} action="Escolher extras" dark />)}</div>
       </div>
     </section>
 
     <footer className="cordel-paper border-t-4 border-primary px-5 py-8"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="font-display text-xl font-bold">Comedoria do Tio Lú</p><p className="font-hand text-2xl text-primary">Sabor · tradição · gente boa</p><Button asChild variant="ghost" size="sm"><Link to="/auth"><LogIn/> Área da equipe</Link></Button></div></footer>
 
-    <Dialog open={Boolean(builder)} onOpenChange={(open) => !open && setBuilder(null)}><DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-primary bg-background sm:max-w-2xl">
-      {builder && <><DialogHeader><DialogTitle className="font-display text-3xl">Monte o {builder.name}</DialogTitle><DialogDescription>{builder.description}</DialogDescription></DialogHeader>
-        <div><Label className="text-base font-extrabold">Escolha {builder.included_sides} {builder.included_sides === 1 ? "guarnição" : "guarnições"}</Label><div className="mt-3 grid gap-2 sm:grid-cols-2">{sides.map((option) => <Choice key={option.id} active={selectedSides.includes(option.id)} onClick={() => toggleSide(option.id)}>{option.name}</Choice>)}</div></div>
-        <div><Label className="text-base font-extrabold">Escolha 1 proteína</Label><div className="mt-3 grid gap-2 sm:grid-cols-2">{proteins.map((option) => <Choice key={option.id} active={selectedProtein === option.id} onClick={() => setSelectedProtein(option.id)}>{option.name}</Choice>)}</div></div>
-        <div><Label htmlFor="item-notes">Observação</Label><Textarea id="item-notes" value={itemNotes} onChange={(event) => setItemNotes(event.target.value)} placeholder="Ex.: sem cebola" className="mt-2" maxLength={240}/></div>
-        <div className="flex items-center justify-between border-t pt-4"><strong className="text-xl">{money(builder.price_cents)}</strong><Button variant="pos" size="touch" disabled={selectedSides.length !== builder.included_sides || !selectedProtein} onClick={() => { const ids=[...selectedSides, selectedProtein].filter((id): id is string => Boolean(id)); const names=ids.map((id)=>data.options.find((option)=>option.id===id)?.name).filter((name): name is string=>Boolean(name)); addItem(builder, ids, names, itemNotes); }}>Adicionar ao carrinho</Button></div>
+    <Dialog open={Boolean(sandwichBuilder)} onOpenChange={(open)=>!open&&setSandwichBuilder(null)}><DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+      {sandwichBuilder&&<><DialogHeader><DialogTitle className="font-display text-3xl">Complete seu {sandwichBuilder.name}</DialogTitle><DialogDescription>Acrescente acompanhamentos e porções extras, se desejar.</DialogDescription></DialogHeader>
+        <div className="space-y-3">{data.extras.map((extra)=>{const quantity=extraQuantities[extra.id]??0;return <div key={extra.id} className="flex items-center gap-3 rounded-xl border p-3"><div className="min-w-0 flex-1"><p className="font-bold">{extra.name}</p><p className="text-sm text-muted-foreground">+ {money(extra.price_cents)} cada</p></div><Button variant="outline" size="icon" aria-label={`Diminuir ${extra.name}`} disabled={quantity===0} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:Math.max(0,quantity-1)}))}><Minus/></Button><span className="w-6 text-center font-bold">{quantity}</span><Button variant="outline" size="icon" aria-label={`Aumentar ${extra.name}`} disabled={quantity===5} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:quantity+1}))}><Plus/></Button></div>})}</div>
+        <div><Label htmlFor="sandwich-notes">Observação</Label><Textarea id="sandwich-notes" value={itemNotes} onChange={(event)=>setItemNotes(event.target.value)} placeholder="Ex.: sem cebola" className="mt-2" maxLength={240}/></div>
+        <div className="flex items-center justify-between border-t pt-4"><strong className="text-xl">{money(sandwichBuilder.price_cents+Object.entries(extraQuantities).reduce((sum,[id,quantity])=>sum+(data.extras.find((extra)=>extra.id===id)?.price_cents??0)*quantity,0))}</strong><Button variant="pos" size="touch" onClick={()=>{const extras=Object.entries(extraQuantities).filter(([,quantity])=>quantity>0).map(([id,quantity])=>({id,quantity}));const names=extras.map((entry)=>`${entry.quantity}× ${data.extras.find((extra)=>extra.id===entry.id)?.name??"Extra"}`);addItem(sandwichBuilder,[],names,itemNotes,extras);setSandwichBuilder(null);}}>Adicionar ao carrinho</Button></div>
       </>}
     </DialogContent></Dialog>
 
@@ -154,7 +142,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 }
 
 function SectionTitle({step,script,title,inverse=false}:{step:string;script:string;title:string;inverse?:boolean}) { return <div className="flex items-end gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary font-display text-xl font-bold text-secondary-foreground">{step}</span><div><p className="font-hand text-2xl text-primary">{script}</p><h2 className={`font-display text-4xl font-bold sm:text-5xl ${inverse?"text-primary-foreground":""}`}>{title}</h2></div></div> }
-function ProductCard({item,onAdd,action,dark=false}:{item:MenuItem;onAdd:()=>void;action:string;dark?:boolean}) { const [imageFailed,setImageFailed]=useState(false); const showImage=Boolean(item.image_src)&&!imageFailed; return <article className={`flex min-h-64 overflow-hidden rounded-2xl border-2 ${dark?"border-primary-foreground/15 bg-primary-foreground/5":"border-foreground/10 bg-card shadow-lg"}`}><div className="flex w-full flex-col"><div className={`relative aspect-[4/3] overflow-hidden ${dark?"bg-primary-foreground/10":"bg-muted"}`}>{showImage?<img src={item.image_src ?? undefined} alt={item.name} loading="lazy" className="h-full w-full object-cover" onError={()=>setImageFailed(true)}/>:<div className="grid h-full place-items-center px-6 text-center"><div><ShoppingBasket className={`mx-auto size-9 ${dark?"text-primary-foreground/35":"text-muted-foreground"}`}/><p className={`mt-2 text-xs font-semibold ${dark?"text-primary-foreground/55":"text-muted-foreground"}`}>Foto em breve</p></div></div>}</div><div className="flex flex-1 flex-col p-6"><p className="text-sm font-bold text-primary">Receita da casa</p><h3 className="font-display mt-1 text-2xl font-bold">{item.name}</h3><p className={`mt-3 flex-1 text-sm leading-relaxed ${dark?"text-primary-foreground/65":"text-muted-foreground"}`}>{item.description||"Descrição em breve."}</p><div className="mt-5 flex items-center justify-between gap-3"><strong className="text-xl text-secondary">{money(item.price_cents)}</strong><Button variant={dark?"secondary":"pos"} onClick={onAdd}><Plus/>{action}</Button></div></div></div></article> }
-function SimpleMenu({title,step,items}:{title:string;step:string;items:string[]}) { return <article className="rounded-2xl border-2 border-foreground/10 bg-card p-6 shadow-lg"><div className="flex items-center gap-3 border-b-2 border-dashed pb-4"><span className="grid size-10 place-items-center rounded-full bg-foreground font-display font-bold text-primary-foreground">{step}</span><h3 className="font-display text-3xl font-bold">{title}</h3></div><ul className="mt-3 grid gap-x-6 sm:grid-cols-2">{items.map((item)=><li key={item} className="flex min-h-12 items-center border-b border-dashed border-border font-bold"><span className="mr-2 text-primary">✦</span>{item}</li>)}</ul></article> }
+function ProductCard({item,onAdd,action,dark=false}:{item:MenuItem;onAdd:()=>void;action:string;dark?:boolean}) { const [imageFailed,setImageFailed]=useState(false); const showImage=Boolean(item.image_src)&&!imageFailed; return <article className={`flex min-h-64 overflow-hidden rounded-2xl border-2 ${dark?"border-primary-foreground/15 bg-primary-foreground/5":"border-foreground/10 bg-card shadow-lg"}`}><div className="flex w-full flex-col"><div className={`relative aspect-[4/3] overflow-hidden ${dark?"bg-primary-foreground/10":"bg-muted"}`}>{showImage?<img src={item.image_src ?? undefined} alt={item.name} loading="lazy" className="h-full w-full object-cover" onError={()=>setImageFailed(true)}/>:<div className="grid h-full place-items-center px-6 text-center"><div><ShoppingBasket className={`mx-auto size-9 ${dark?"text-primary-foreground/35":"text-muted-foreground"}`}/><p className={`mt-2 text-xs font-semibold ${dark?"text-primary-foreground/55":"text-muted-foreground"}`}>Foto em breve</p></div></div>}</div><div className="flex flex-1 flex-col p-6"><h3 className="font-display text-2xl font-bold">{item.name}</h3><p className={`mt-3 flex-1 text-sm leading-relaxed ${dark?"text-primary-foreground/65":"text-muted-foreground"}`}>{item.description||"Descrição em breve."}</p><div className="mt-5 flex items-center justify-between gap-3"><strong className="text-xl text-secondary">{money(item.price_cents)}</strong><Button variant={dark?"secondary":"pos"} onClick={onAdd}><Plus/>{action}</Button></div></div></div></article> }
+function PlateCard({item,sides,proteins,onAdd}:{item:MenuItem;sides:MenuData["options"];proteins:MenuData["options"];onAdd:(item:MenuItem,ids:string[],names:string[],notes:string)=>void}){const [selectedSides,setSelectedSides]=useState<string[]>([]);const [protein,setProtein]=useState("");const [notes,setNotes]=useState("");const [imageFailed,setImageFailed]=useState(false);const showImage=Boolean(item.image_src)&&!imageFailed;return <article className="overflow-hidden rounded-2xl border-2 border-foreground/10 bg-card shadow-lg"><div className="aspect-[4/3] overflow-hidden bg-muted">{showImage?<img src={item.image_src??undefined} alt={item.name} loading="lazy" className="h-full w-full object-cover" onError={()=>setImageFailed(true)}/>:<div className="grid h-full place-items-center text-muted-foreground"><div className="text-center"><ShoppingBasket className="mx-auto size-9"/><p className="mt-2 text-xs font-semibold">Foto em breve</p></div></div>}</div><div className="p-5"><h3 className="font-display text-2xl font-bold">{item.name}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description||"Descrição em breve."}</p><strong className="mt-3 block text-xl text-secondary">{money(item.price_cents)}</strong></div><div className="space-y-5 border-t p-5"><div><Label>Escolha {item.included_sides} {item.included_sides===1?"guarnição":"guarnições"}</Label><div className="mt-2 grid gap-2">{sides.map((option)=><Choice key={option.id} active={selectedSides.includes(option.id)} onClick={()=>setSelectedSides((current)=>current.includes(option.id)?current.filter((id)=>id!==option.id):current.length<item.included_sides?[...current,option.id]:current)}>{option.name}</Choice>)}</div></div><div><Label>Escolha 1 {item.protein_group==="special"?"especial":"proteína"}</Label><div className="mt-2 grid gap-2">{proteins.map((option)=><Choice key={option.id} active={protein===option.id} onClick={()=>setProtein(option.id)}>{option.name}</Choice>)}</div></div><Textarea value={notes} onChange={(event)=>setNotes(event.target.value)} placeholder="Observação, se precisar" maxLength={240}/><Button variant="pos" size="touch" className="w-full" disabled={selectedSides.length!==item.included_sides||!protein} onClick={()=>{const ids=[...selectedSides,protein];const names=ids.map((id)=>[...sides,...proteins].find((option)=>option.id===id)?.name??"");onAdd(item,ids,names,notes);setSelectedSides([]);setProtein("");setNotes("");}}>Adicionar ao carrinho</Button></div></article>}
 function Choice({active,onClick,children}:{active:boolean;onClick:()=>void;children:ReactNode}) { return <Button type="button" variant={active?"pos":"outline"} className="h-auto min-h-12 whitespace-normal px-4 py-3 text-left" onClick={onClick}>{active&&<Check/>}{children}</Button> }
 function Field({label,name,type="text",required=false,placeholder}:{label:string;name:string;type?:string;required?:boolean;placeholder?:string}) { return <div><Label htmlFor={name}>{label}</Label><Input id={name} name={name} type={type} required={required} placeholder={placeholder} className="mt-2 h-11"/></div> }

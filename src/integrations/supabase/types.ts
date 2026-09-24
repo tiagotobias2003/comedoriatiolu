@@ -100,6 +100,7 @@ export type Database = {
           id: string
           name: string
           option_group: string
+          price_cents: number
           slug: string
           updated_at: string
         }
@@ -110,6 +111,7 @@ export type Database = {
           id?: string
           name: string
           option_group: string
+          price_cents?: number
           slug: string
           updated_at?: string
         }
@@ -120,6 +122,7 @@ export type Database = {
           id?: string
           name?: string
           option_group?: string
+          price_cents?: number
           slug?: string
           updated_at?: string
         }
@@ -267,6 +270,45 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sandwich_extras: {
+        Row: {
+          available: boolean
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          image_url: string | null
+          name: string
+          price_cents: number
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          name: string
+          price_cents?: number
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          name?: string
+          price_cents?: number
+          slug?: string
           updated_at?: string
         }
         Relationships: []
