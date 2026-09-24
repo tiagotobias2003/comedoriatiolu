@@ -8,7 +8,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
   quantity: z.number().int().min(1).max(20),
-  selectionIds: z.array(z.string().uuid()).max(20),
+  selectionIds: z.array(z.string().uuid()).max(100),
   extras: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(5) })).max(10).default([]),
   notes: z.string().trim().max(240).default(""),
 });
@@ -52,7 +52,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
   const client = publicClient();
   const [items, options, neighborhoods, extras] = await Promise.all([
     client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order").eq("available", true).order("display_order"),
-    client.from("menu_options").select("id,slug,name,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
+    client.from("menu_options").select("id,slug,name,description,image_url,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order").eq("available", true).order("display_order"),
   ]);
@@ -60,7 +60,8 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
   if (error) throw new Error("Não foi possível carregar o cardápio agora.");
   const menuItems = items.data ?? [];
   const extraItems = extras.data ?? [];
-  const paths = [...menuItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
+  const optionItems = options.data ?? [];
+  const paths = [...menuItems, ...optionItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
   const signedImages = new Map<string, string>();
   if (paths.length) {
     const { data: signed } = await client.storage.from("menu-items").createSignedUrls(paths, 3600);
@@ -71,7 +72,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
   }
   return {
     items: menuItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
-    options: options.data ?? [],
+    options: optionItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
     neighborhoods: neighborhoods.data ?? [],
     extras: extraItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
   };
@@ -100,18 +101,19 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       if (selected.some((option) => !option)) throw new Error("Uma opção selecionada não está disponível.");
       const selectedExtras = item.extras.map(({ id, quantity }) => ({ extra: extraMap.get(id), quantity }));
       if (selectedExtras.some(({ extra }) => !extra)) throw new Error("Um extra selecionado não está disponível.");
+      const isFreeBuild = menuItem.category === "prato" && menuItem.slug === "prato-tradicional";
+      const validPlateOptions = selected.every((option) => option && ["side", "regular_protein", "special_protein"].includes(option.option_group));
+      if (isFreeBuild && (!selected.length || !validPlateOptions)) throw new Error("Escolha ao menos uma opção para montar seu prato.");
       const sides = selected.filter((option) => option?.option_group === "side");
       const proteins = selected.filter((option) => option?.option_group === `${menuItem.protein_group}_protein`);
-      if (menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) {
-        throw new Error(`Confira a montagem do ${menuItem.name}.`);
-      }
-      if (menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
+      if (!isFreeBuild && menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) throw new Error(`Confira a montagem do ${menuItem.name}.`);
+      if (!isFreeBuild && menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
       if (menuItem.category !== "sanduiche" && selectedExtras.length > 0) throw new Error("Extras são permitidos apenas nos lanches.");
       const extrasTotal = selectedExtras.reduce((sum, { extra, quantity }) => sum + (extra?.price_cents ?? 0) * quantity, 0);
       return {
         ...item,
         menuItem,
-        unitPriceCents: menuItem.price_cents + extrasTotal,
+        unitPriceCents: menuItem.price_cents + extrasTotal + (isFreeBuild ? selected.reduce((sum, option) => sum + (option?.price_cents ?? 0), 0) : 0),
         selections: [
           ...selected.map((option) => ({ id: option?.id, name: option?.name, price_cents: option?.price_cents ?? 0, type: "choice" })),
           ...selectedExtras.map(({ extra, quantity }) => ({ id: extra?.id, name: extra?.name, price_cents: extra?.price_cents ?? 0, quantity, type: "extra" })),
@@ -174,8 +176,9 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
     const error = items.error ?? options.error ?? extras.error ?? neighborhoods.error ?? orders.error;
     if (error) throw new Error("Não foi possível carregar a operação.");
     const menuItems = items.data ?? [];
+    const optionItems = options.data ?? [];
     const extraItems = extras.data ?? [];
-    const paths = [...menuItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
+    const paths = [...menuItems, ...optionItems, ...extraItems].flatMap((item) => item.image_url ? [item.image_url] : []);
     const signedImages = new Map<string, string>();
     if (paths.length) {
       const { data: signed } = await context.supabase.storage.from("menu-items").createSignedUrls(paths, 3600);
@@ -186,7 +189,7 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
     }
     return {
       items: menuItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
-      options: options.data ?? [],
+      options: optionItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
       extras: extraItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
       neighborhoods: neighborhoods.data ?? [],
       orders: orders.data ?? [],
@@ -226,10 +229,19 @@ export const updateMenuContent = createServerFn({ method: "POST" })
 
 export const updateMenuOption = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid(), name: z.string().trim().min(2).max(100), available: z.boolean() }).parse(input))
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500),
+    imagePath: z.string().trim().max(500).nullable(),
+    priceCents: z.number().int().min(0),
+    available: z.boolean(),
+    displayOrder: z.number().int().min(0).max(999),
+  }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
-    const { error } = await context.supabase.from("menu_options").update({ name: data.name, available: data.available, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (data.imagePath && !data.imagePath.startsWith(`options/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
+    const { error } = await context.supabase.from("menu_options").update({ name: data.name, description: data.description, image_url: data.imagePath, price_cents: data.priceCents, available: data.available, display_order: data.displayOrder, updated_at: new Date().toISOString() }).eq("id", data.id);
     if (error) throw new Error("Não foi possível alterar a opção.");
     return { ok: true };
   });
