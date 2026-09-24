@@ -14,6 +14,236 @@ export type Database = {
   }
   public: {
     Tables: {
+      delivery_neighborhoods: {
+        Row: {
+          available: boolean
+          created_at: string
+          display_order: number
+          fee_cents: number
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          created_at?: string
+          display_order?: number
+          fee_cents?: number
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          created_at?: string
+          display_order?: number
+          fee_cents?: number
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      menu_items: {
+        Row: {
+          available: boolean
+          category: string
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          included_sides: number
+          name: string
+          price_cents: number
+          protein_group: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          category: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          included_sides?: number
+          name: string
+          price_cents: number
+          protein_group?: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          category?: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          included_sides?: number
+          name?: string
+          price_cents?: number
+          protein_group?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      menu_options: {
+        Row: {
+          available: boolean
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+          option_group: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          created_at?: string
+          display_order?: number
+          id?: string
+          name: string
+          option_group: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+          option_group?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          item_name: string
+          menu_item_id: string | null
+          notes: string
+          order_id: string
+          quantity: number
+          selections: Json
+          unit_price_cents: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_name: string
+          menu_item_id?: string | null
+          notes?: string
+          order_id: string
+          quantity: number
+          selections?: Json
+          unit_price_cents: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_name?: string
+          menu_item_id?: string | null
+          notes?: string
+          order_id?: string
+          quantity?: number
+          selections?: Json
+          unit_price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          address: string | null
+          address_complement: string | null
+          address_number: string | null
+          change_for_cents: number | null
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          delivery_fee_cents: number
+          fulfillment_type: string
+          id: string
+          neighborhood_id: string | null
+          notes: string
+          order_number: number
+          payment_method: string
+          status: string
+          subtotal_cents: number
+          total_cents: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          address_complement?: string | null
+          address_number?: string | null
+          change_for_cents?: number | null
+          created_at?: string
+          customer_name: string
+          customer_phone: string
+          delivery_fee_cents?: number
+          fulfillment_type: string
+          id?: string
+          neighborhood_id?: string | null
+          notes?: string
+          order_number?: never
+          payment_method: string
+          status?: string
+          subtotal_cents: number
+          total_cents: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          address_complement?: string | null
+          address_number?: string | null
+          change_for_cents?: number | null
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_fee_cents?: number
+          fulfillment_type?: string
+          id?: string
+          neighborhood_id?: string | null
+          notes?: string
+          order_number?: never
+          payment_method?: string
+          status?: string
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_neighborhoods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
