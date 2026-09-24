@@ -1,0 +1,160 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Bike, Check, ChevronRight, LogIn, Minus, Plus, ShoppingBasket, Store, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { createPublicOrder } from "@/lib/ordering.functions";
+import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
+import regionalPlateAsset from "@/assets/cardapio-prato-regional.jpg.asset.json";
+
+type MenuData = {
+  items: Array<{ id: string; slug: string; name: string; description: string; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
+  options: Array<{ id: string; slug: string; name: string; option_group: string; available: boolean; display_order: number }>;
+  neighborhoods: Array<{ id: string; name: string; fee_cents: number; available: boolean; display_order: number }>;
+};
+
+type CartItem = { key: string; menuItemId: string; name: string; quantity: number; priceCents: number; selectionIds: string[]; selectionNames: string[]; notes: string };
+type MenuItem = MenuData["items"][number];
+
+const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+
+export function OrderingMenu({ data }: { data: MenuData }) {
+  const [builder, setBuilder] = useState<MenuItem | null>(null);
+  const [selectedSides, setSelectedSides] = useState<string[]>([]);
+  const [selectedProtein, setSelectedProtein] = useState<string | null>(null);
+  const [itemNotes, setItemNotes] = useState("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkout, setCheckout] = useState(false);
+  const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
+  const [neighborhoodId, setNeighborhoodId] = useState("");
+  const [payment, setPayment] = useState("pix");
+  const [confirmed, setConfirmed] = useState<{ orderNumber: number; totalCents: number } | null>(null);
+  const createOrder = useServerFn(createPublicOrder);
+  const orderMutation = useMutation({ mutationFn: createOrder, onSuccess: (result) => { setConfirmed(result); setCart([]); setCheckout(false); setCartOpen(false); } });
+
+  const sides = data.options.filter((option) => option.option_group === "side");
+  const proteins = data.options.filter((option) => option.option_group === builder?.protein_group + "_protein");
+  const plates = data.items.filter((item) => item.category === "prato");
+  const sandwiches = data.items.filter((item) => item.category === "sanduiche");
+  const subtotal = cart.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);
+  const deliveryFee = fulfillment === "delivery" ? data.neighborhoods.find((item) => item.id === neighborhoodId)?.fee_cents ?? 0 : 0;
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  function openBuilder(item: MenuItem) {
+    setBuilder(item); setSelectedSides([]); setSelectedProtein(null); setItemNotes("");
+  }
+
+  function addItem(item: MenuItem, selectionIds: string[] = [], selectionNames: string[] = [], notes = "") {
+    const key = `${item.id}-${selectionIds.join("-")}-${notes}`;
+    setCart((current) => {
+      const existing = current.find((entry) => entry.key === key);
+      if (existing) return current.map((entry) => entry.key === key ? { ...entry, quantity: entry.quantity + 1 } : entry);
+      return [...current, { key, menuItemId: item.id, name: item.name, quantity: 1, priceCents: item.price_cents, selectionIds, selectionNames, notes }];
+    });
+    setBuilder(null); setCartOpen(true);
+  }
+
+  function toggleSide(id: string) {
+    if (!builder) return;
+    setSelectedSides((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < builder.included_sides ? [...current, id] : current);
+  }
+
+  function submitOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const changeText = String(form.get("changeFor") ?? "").replace(/[^0-9,]/g, "").replace(",", ".");
+    orderMutation.mutate({ data: {
+      customerName: String(form.get("customerName") ?? ""), customerPhone: String(form.get("customerPhone") ?? ""),
+      fulfillmentType: fulfillment, neighborhoodId: fulfillment === "delivery" ? neighborhoodId : null,
+      address: fulfillment === "delivery" ? String(form.get("address") ?? "") : null,
+      addressNumber: fulfillment === "delivery" ? String(form.get("addressNumber") ?? "") : null,
+      addressComplement: fulfillment === "delivery" ? String(form.get("addressComplement") ?? "") : null,
+      paymentMethod: payment as "pix" | "cash" | "debit_card" | "credit_card" | "digital_wallet",
+      changeForCents: payment === "cash" && changeText ? Math.round(Number(changeText) * 100) : null,
+      notes: String(form.get("orderNotes") ?? ""),
+      items: cart.map((item) => ({ menuItemId: item.menuItemId, quantity: item.quantity, selectionIds: item.selectionIds, notes: item.notes })),
+    } });
+  }
+
+  return <main className="min-h-screen bg-background text-foreground">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-primary-foreground/10 bg-foreground/95 text-primary-foreground backdrop-blur-md">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
+        <Link to="/" className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-14 rounded-xl object-cover"/><span className="hidden font-display text-xl font-bold sm:block">Tio Lú</span></Link>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm" className="hidden text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:inline-flex"><Link to="/auth"><LogIn/> Área da equipe</Link></Button>
+          <Button variant="pos" size="touch" onClick={() => setCartOpen(true)} className="relative"><ShoppingBasket/> Carrinho <span className="grid size-6 place-items-center rounded-full bg-foreground text-xs text-primary-foreground">{cartCount}</span></Button>
+        </div>
+      </div>
+    </header>
+
+    <section className="relative min-h-[82svh] overflow-hidden pt-20">
+      <img src={regionalPlateAsset.url} alt="Prato regional com cuscuz, macaxeira e carne de sol" width={1600} height={1008} className="absolute inset-0 h-full w-full object-cover object-[68%_center]"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-foreground via-foreground/80 to-foreground/15"/>
+      <div className="relative mx-auto flex min-h-[calc(82svh-5rem)] max-w-7xl items-end px-5 py-14 sm:px-8 lg:py-20">
+        <div className="max-w-2xl text-primary-foreground"><p className="font-hand text-3xl text-secondary sm:text-4xl">Café Regional</p><h1 className="font-display mt-1 text-5xl font-bold leading-none sm:text-7xl">Monte seu prato</h1><p className="mt-5 max-w-xl text-lg font-semibold text-primary-foreground/85">Escolha sua guarnição, sua proteína e deixe o resto com a gente.</p><Button asChild variant="pos" size="touch" className="mt-8"><a href="#pratos">Fazer meu pedido <ChevronRight/></a></Button></div>
+      </div>
+    </section>
+
+    <section id="pratos" className="cordel-paper scroll-mt-20 px-5 py-16 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-7xl">
+        <SectionTitle step="1" script="Do seu jeito" title="Escolha seu prato" />
+        <div className="mt-8 grid gap-5 md:grid-cols-3">{plates.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openBuilder(item)} action="Montar prato" />)}</div>
+        <div className="mt-16 grid gap-8 lg:grid-cols-2">
+          <SimpleMenu title="Guarnições" step="2" items={sides.map((item) => item.name)} />
+          <SimpleMenu title="Proteínas & especiais" step="3" items={data.options.filter((item) => item.option_group !== "side").map((item) => item.name)} />
+        </div>
+      </div>
+    </section>
+
+    <section className="bg-foreground px-5 py-16 text-primary-foreground sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-7xl"><SectionTitle step="4" script="Entre dois pães" title="Sanduíches especiais" inverse />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => addItem(item)} action="Adicionar" dark />)}</div>
+      </div>
+    </section>
+
+    <footer className="cordel-paper border-t-4 border-primary px-5 py-8"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="font-display text-xl font-bold">Comedoria do Tio Lú</p><p className="font-hand text-2xl text-primary">Sabor · tradição · gente boa</p><Button asChild variant="ghost" size="sm"><Link to="/auth"><LogIn/> Área da equipe</Link></Button></div></footer>
+
+    <Dialog open={Boolean(builder)} onOpenChange={(open) => !open && setBuilder(null)}><DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-primary bg-background sm:max-w-2xl">
+      {builder && <><DialogHeader><DialogTitle className="font-display text-3xl">Monte o {builder.name}</DialogTitle><DialogDescription>{builder.description}</DialogDescription></DialogHeader>
+        <div><Label className="text-base font-extrabold">Escolha {builder.included_sides} {builder.included_sides === 1 ? "guarnição" : "guarnições"}</Label><div className="mt-3 grid gap-2 sm:grid-cols-2">{sides.map((option) => <Choice key={option.id} active={selectedSides.includes(option.id)} onClick={() => toggleSide(option.id)}>{option.name}</Choice>)}</div></div>
+        <div><Label className="text-base font-extrabold">Escolha 1 proteína</Label><div className="mt-3 grid gap-2 sm:grid-cols-2">{proteins.map((option) => <Choice key={option.id} active={selectedProtein === option.id} onClick={() => setSelectedProtein(option.id)}>{option.name}</Choice>)}</div></div>
+        <div><Label htmlFor="item-notes">Observação</Label><Textarea id="item-notes" value={itemNotes} onChange={(event) => setItemNotes(event.target.value)} placeholder="Ex.: sem cebola" className="mt-2" maxLength={240}/></div>
+        <div className="flex items-center justify-between border-t pt-4"><strong className="text-xl">{money(builder.price_cents)}</strong><Button variant="pos" size="touch" disabled={selectedSides.length !== builder.included_sides || !selectedProtein} onClick={() => { const ids=[...selectedSides, selectedProtein].filter((id): id is string => Boolean(id)); const names=ids.map((id)=>data.options.find((option)=>option.id===id)?.name).filter((name): name is string=>Boolean(name)); addItem(builder, ids, names, itemNotes); }}>Adicionar ao carrinho</Button></div>
+      </>}
+    </DialogContent></Dialog>
+
+    <Sheet open={cartOpen} onOpenChange={setCartOpen}><SheetContent className="flex w-full flex-col bg-background p-0 sm:max-w-md"><SheetHeader className="border-b p-6 text-left"><SheetTitle className="font-display text-3xl">Seu pedido</SheetTitle><SheetDescription>{cartCount ? `${cartCount} item(ns) no carrinho` : "Seu carrinho está vazio."}</SheetDescription></SheetHeader>
+      <div className="flex-1 overflow-y-auto p-5">{cart.length === 0 ? <div className="grid min-h-64 place-items-center text-center text-muted-foreground"><div><ShoppingBasket className="mx-auto mb-3 size-12"/><p>Escolha um prato ou sanduíche para começar.</p></div></div> : <div className="space-y-3">{cart.map((item)=><article key={item.key} className="rounded-xl border bg-card p-4"><div className="flex gap-3"><div className="min-w-0 flex-1"><h3 className="font-extrabold">{item.name}</h3>{item.selectionNames.length>0&&<p className="mt-1 text-xs text-muted-foreground">{item.selectionNames.join(" · ")}</p>}<p className="mt-2 font-bold text-primary">{money(item.priceCents*item.quantity)}</p></div><Button variant="ghost" size="icon" aria-label={`Remover ${item.name}`} onClick={()=>setCart((current)=>current.filter((entry)=>entry.key!==item.key))}><Trash2/></Button></div><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Diminuir" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:Math.max(1,entry.quantity-1)}:entry))}><Minus/></Button><span className="w-8 text-center font-extrabold">{item.quantity}</span><Button variant="outline" size="icon" aria-label="Aumentar" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:entry.quantity+1}:entry))}><Plus/></Button></div></article>)}</div>}</div>
+      {cart.length>0&&<div className="border-t bg-card p-5"><div className="mb-4 flex justify-between text-lg font-extrabold"><span>Subtotal</span><span>{money(subtotal)}</span></div><Button variant="pos" size="touch" className="w-full" onClick={()=>setCheckout(true)}>Continuar pedido <ChevronRight/></Button></div>}
+    </SheetContent></Sheet>
+
+    <Dialog open={checkout} onOpenChange={setCheckout}><DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl"><DialogHeader><DialogTitle className="font-display text-3xl">Finalizar pedido</DialogTitle><DialogDescription>Confira seus dados e escolha como receber.</DialogDescription></DialogHeader>
+      <form onSubmit={submitOrder} className="space-y-5"><div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
+        <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" name="customerName" required/><Field label="WhatsApp" name="customerPhone" type="tel" required/></div>
+        {fulfillment==="delivery"&&<><div><Label>Bairro</Label><Select value={neighborhoodId} onValueChange={setNeighborhoodId}><SelectTrigger className="mt-2 h-11"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger><SelectContent>{data.neighborhoods.map((item)=><SelectItem key={item.id} value={item.id}>{item.name} · {money(item.fee_cents)}</SelectItem>)}</SelectContent></Select></div><div className="grid grid-cols-[1fr_100px] gap-3"><Field label="Endereço" name="address" required/><Field label="Número" name="addressNumber" required/></div><Field label="Complemento" name="addressComplement"/></>}
+        <div><Label>Pagamento</Label><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{[["pix","Pix"],["cash","Dinheiro"],["debit_card","Débito"],["credit_card","Crédito"],["digital_wallet","Carteira digital"]].map(([id,label])=><Choice key={id} active={payment===id} onClick={()=>setPayment(id ?? "pix")}>{label}</Choice>)}</div></div>
+        {payment==="cash"&&<Field label="Troco para" name="changeFor" placeholder="Ex.: 100,00"/>}<div><Label htmlFor="order-notes">Observações do pedido</Label><Textarea id="order-notes" name="orderNotes" className="mt-2" maxLength={400}/></div>
+        {orderMutation.error&&<p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-bold text-destructive">{orderMutation.error.message}</p>}
+        <div className="rounded-xl bg-muted p-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Entrega</span><strong>{money(deliveryFee)}</strong></div><div className="mt-3 flex justify-between border-t pt-3 text-lg"><strong>Total</strong><strong>{money(subtotal+deliveryFee)}</strong></div></div>
+        <Button type="submit" variant="pos" size="touch" className="w-full" disabled={orderMutation.isPending || (fulfillment==="delivery"&&!neighborhoodId)}>{orderMutation.isPending?"Enviando...":"Confirmar pedido"}</Button>
+      </form>
+    </DialogContent></Dialog>
+
+    <Dialog open={Boolean(confirmed)} onOpenChange={(open)=>!open&&setConfirmed(null)}><DialogContent className="rounded-2xl text-center sm:max-w-md"><div className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-accent-foreground"><Check className="size-8"/></div><DialogHeader className="text-center"><DialogTitle className="font-display text-3xl">Pedido confirmado!</DialogTitle><DialogDescription>A Comedoria recebeu seu pedido e já vai cuidar de tudo.</DialogDescription></DialogHeader>{confirmed&&<div className="rounded-xl bg-muted p-5"><p className="text-sm font-bold text-muted-foreground">NÚMERO DO PEDIDO</p><p className="font-display text-4xl font-bold text-primary">#{String(confirmed.orderNumber).padStart(4,"0")}</p><p className="mt-2 font-extrabold">{money(confirmed.totalCents)}</p></div>}<Button variant="pos" size="touch" onClick={()=>setConfirmed(null)}>Voltar ao cardápio</Button></DialogContent></Dialog>
+  </main>;
+}
+
+function SectionTitle({step,script,title,inverse=false}:{step:string;script:string;title:string;inverse?:boolean}) { return <div className="flex items-end gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary font-display text-xl font-bold text-secondary-foreground">{step}</span><div><p className="font-hand text-2xl text-primary">{script}</p><h2 className={`font-display text-4xl font-bold sm:text-5xl ${inverse?"text-primary-foreground":""}`}>{title}</h2></div></div> }
+function ProductCard({item,onAdd,action,dark=false}:{item:MenuItem;onAdd:()=>void;action:string;dark?:boolean}) { return <article className={`flex min-h-64 flex-col rounded-2xl border-2 p-6 ${dark?"border-primary-foreground/15 bg-primary-foreground/5":"border-foreground/10 bg-card shadow-lg"}`}><p className="font-hand text-xl text-primary">Receita da casa</p><h3 className="font-display mt-1 text-2xl font-bold">{item.name}</h3><p className={`mt-3 flex-1 text-sm leading-relaxed ${dark?"text-primary-foreground/65":"text-muted-foreground"}`}>{item.description}</p><div className="mt-5 flex items-center justify-between gap-3"><strong className="text-xl text-secondary">{money(item.price_cents)}</strong><Button variant={dark?"secondary":"pos"} onClick={onAdd}><Plus/>{action}</Button></div></article> }
+function SimpleMenu({title,step,items}:{title:string;step:string;items:string[]}) { return <article className="rounded-2xl border-2 border-foreground/10 bg-card p-6 shadow-lg"><div className="flex items-center gap-3 border-b-2 border-dashed pb-4"><span className="grid size-10 place-items-center rounded-full bg-foreground font-display font-bold text-primary-foreground">{step}</span><h3 className="font-display text-3xl font-bold">{title}</h3></div><ul className="mt-3 grid gap-x-6 sm:grid-cols-2">{items.map((item)=><li key={item} className="flex min-h-12 items-center border-b border-dashed border-border font-bold"><span className="mr-2 text-primary">✦</span>{item}</li>)}</ul></article> }
+function Choice({active,onClick,children}:{active:boolean;onClick:()=>void;children:ReactNode}) { return <Button type="button" variant={active?"pos":"outline"} className="h-auto min-h-12 whitespace-normal px-4 py-3 text-left" onClick={onClick}>{active&&<Check/>}{children}</Button> }
+function Field({label,name,type="text",required=false,placeholder}:{label:string;name:string;type?:string;required?:boolean;placeholder?:string}) { return <div><Label htmlFor={name}>{label}</Label><Input id={name} name={name} type={type} required={required} placeholder={placeholder} className="mt-2 h-11"/></div> }

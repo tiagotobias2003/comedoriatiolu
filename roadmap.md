@@ -2,6 +2,8 @@
 
 - [x] Etapa 1: identidade visual, acesso, perfis e painel inicial
 - [x] Página inicial pública com cardápio virtual e acesso discreto da equipe
-- [ ] Etapa 2: PDV, delivery e caixa
+- [x] Cardápio sertanejo com montagem de pratos, carrinho e checkout para retirada/delivery
+- [x] Pedidos online, preços, disponibilidade e taxas por bairro na área da equipe
+- [ ] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [ ] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação

@@ -62,35 +62,36 @@
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
   --color-glass-border: var(--glass-border);
-  --font-display: "Fraunces", serif;
-  --font-sans: "Nunito", sans-serif;
+  --font-display: "Alfa Slab One", serif;
+  --font-sans: "Fira Sans Condensed", sans-serif;
+  --font-hand: "Nothing You Could Do", cursive;
 }
 
 :root {
-  --radius: 1rem;
-  --background: oklch(0.975 0.012 54);
-  --foreground: oklch(0.28 0.065 286);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.72 0.17 33);
-  --primary-foreground: oklch(0.99 0.005 50);
-  --secondary: oklch(0.92 0.055 72);
-  --secondary-foreground: oklch(0.28 0.065 286);
-  --muted: oklch(0.94 0.022 67);
-  --muted-foreground: oklch(0.5 0.045 286);
-  --accent: oklch(0.65 0.14 166);
-  --accent-foreground: oklch(0.99 0.005 50);
+  --radius: 0.5rem;
+  --background: oklch(0.96 0.035 83);
+  --foreground: oklch(0.27 0.052 55);
+  --card: oklch(0.985 0.022 84);
+  --card-foreground: oklch(0.27 0.052 55);
+  --popover: oklch(0.985 0.022 84);
+  --popover-foreground: oklch(0.27 0.052 55);
+  --primary: oklch(0.58 0.19 38);
+  --primary-foreground: oklch(0.98 0.02 84);
+  --secondary: oklch(0.83 0.16 88);
+  --secondary-foreground: oklch(0.27 0.052 55);
+  --muted: oklch(0.91 0.045 78);
+  --muted-foreground: oklch(0.48 0.055 55);
+  --accent: oklch(0.48 0.11 140);
+  --accent-foreground: oklch(0.98 0.02 84);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --glass: oklch(1 0 0 / 55%);
-  --glass-strong: oklch(1 0 0 / 76%);
-  --glass-border: oklch(1 0 0 / 70%);
-  --shadow-action: 0 12px 24px -12px oklch(0.72 0.17 33 / 55%);
+  --border: oklch(0.74 0.055 71);
+  --input: oklch(0.78 0.045 72);
+  --ring: oklch(0.58 0.19 38);
+  --glass: oklch(0.985 0.022 84 / 82%);
+  --glass-strong: oklch(0.985 0.022 84 / 94%);
+  --glass-border: oklch(0.72 0.08 65 / 45%);
+  --shadow-action: 0 12px 24px -12px oklch(0.35 0.12 38 / 55%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -167,9 +168,10 @@
 }
 
 @utility app-backdrop {
-  background:
-    radial-gradient(circle at 4% 4%, oklch(0.89 0.08 45 / 70%), transparent 28rem),
-    radial-gradient(circle at 94% 38%, oklch(0.89 0.07 237 / 65%), transparent 30rem),
-    radial-gradient(circle at 42% 100%, oklch(0.9 0.08 162 / 65%), transparent 28rem),
-    var(--background);
+  background: var(--background);
+}
+
+@utility cordel-paper {
+  background-color: var(--background);
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 4px, color-mix(in oklab, var(--foreground) 3%, transparent) 5px);
 }
