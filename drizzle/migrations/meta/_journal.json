@@ -15,6 +15,13 @@
       "when": 1790269670522,
       "tag": "0001_create_online_ordering",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790272653018,
+      "tag": "0002_add_menu_item_images",
+      "breakpoints": true
     }
   ]
 }
