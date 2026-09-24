@@ -29,7 +29,10 @@ export function OrderingAdmin(){
   </Tabs></section>;
 }
 
-type AdminMenuItem = NonNullable<ReturnType<typeof useQuery<typeof getOrderAdminData>>["data"]>["items"][number];
+type AdminMenuItem = {
+  id:string; name:string; description:string; image_url:string|null; image_src:string|null;
+  price_cents:number; available:boolean;
+};
 
 function MenuEditableRow({item,saving,onSavePrice,onSaveContent}:{item:AdminMenuItem;saving:boolean;onSavePrice:(cents:number,available:boolean)=>Promise<unknown>;onSaveContent:(description:string,imagePath:string|null)=>Promise<unknown>}){
   const [value,setValue]=useState((item.price_cents/100).toFixed(2).replace(".",","));
@@ -55,7 +58,7 @@ function MenuEditableRow({item,saving,onSavePrice,onSaveContent}:{item:AdminMenu
     let uploadedPath:string|null=null;
     try{
       if(file){
-        const extension=file.name.split(".").pop()?.toLowerCase()||"jpg";
+        const extension={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]??"jpg";
         uploadedPath=`items/${item.id}/${Date.now()}.${extension}`;
         const {error}=await supabase.storage.from("menu-items").upload(uploadedPath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
         if(error)throw new Error("Não foi possível enviar a foto.");

@@ -62,7 +62,8 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
   if (paths.length) {
     const { data: signed } = await client.storage.from("menu-items").createSignedUrls(paths, 3600);
     signed?.forEach((entry, index) => {
-      if (entry.signedUrl) signedImages.set(paths[index], entry.signedUrl);
+      const path = paths[index];
+      if (path && entry.signedUrl) signedImages.set(path, entry.signedUrl);
     });
   }
   return {
@@ -157,7 +158,8 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
     if (paths.length) {
       const { data: signed } = await context.supabase.storage.from("menu-items").createSignedUrls(paths, 3600);
       signed?.forEach((entry, index) => {
-        if (entry.signedUrl) signedImages.set(paths[index], entry.signedUrl);
+        const path = paths[index];
+        if (path && entry.signedUrl) signedImages.set(path, entry.signedUrl);
       });
     }
     return {
