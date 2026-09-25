@@ -98,7 +98,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
         <p className="mt-4 max-w-2xl text-muted-foreground">Escolha quantas porções quiser. Cada opção possui seu próprio valor.</p>
         <h3 className="mt-10 text-2xl font-extrabold">Guarnições</h3>
         <div className="mt-4 grid gap-3 lg:grid-cols-2">{sides.map((option)=><OptionListItem key={option.id} option={option} quantity={plateQuantities[option.id]??0} onAdd={()=>setPlateQuantities((current)=>({...current,[option.id]:(current[option.id]??0)+1}))}/>)}</div>
-        <h3 className="mt-12 text-2xl font-extrabold">Proteínas e especiais</h3>
+        <h3 className="mt-12 text-2xl font-extrabold">Acompanhamentos</h3>
         <div className="mt-4 grid gap-3 lg:grid-cols-2">{proteins.map((option)=><OptionListItem key={option.id} option={option} quantity={plateQuantities[option.id]??0} onAdd={()=>setPlateQuantities((current)=>({...current,[option.id]:(current[option.id]??0)+1}))}/>)}</div>
       </div>
     </section>
