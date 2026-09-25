@@ -246,6 +246,37 @@ export const updateMenuOption = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const createMenuOption = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500),
+    imagePath: z.string().trim().max(500).nullable(),
+    optionGroup: z.enum(["side", "regular_protein", "special_protein"]),
+    priceCents: z.number().int().min(0),
+    available: z.boolean(),
+    displayOrder: z.number().int().min(0).max(999),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    if (data.imagePath && !data.imagePath.startsWith(`options/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
+    const slugBase = data.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "opcao";
+    const { error } = await context.supabase.from("menu_options").insert({
+      id: data.id,
+      slug: `${slugBase}-${data.id.slice(0, 8)}`,
+      name: data.name,
+      description: data.description,
+      image_url: data.imagePath,
+      option_group: data.optionGroup,
+      price_cents: data.priceCents,
+      available: data.available,
+      display_order: data.displayOrder,
+    });
+    if (error) throw new Error("Não foi possível cadastrar a opção.");
+    return { ok: true };
+  });
+
 export const updateSandwichExtra = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
@@ -268,6 +299,35 @@ export const updateSandwichExtra = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível alterar o extra.");
+    return { ok: true };
+  });
+
+export const createSandwichExtra = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500),
+    imagePath: z.string().trim().max(500).nullable(),
+    priceCents: z.number().int().min(0),
+    available: z.boolean(),
+    displayOrder: z.number().int().min(0).max(999),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    if (data.imagePath && !data.imagePath.startsWith(`extras/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
+    const slugBase = data.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "extra";
+    const { error } = await context.supabase.from("sandwich_extras").insert({
+      id: data.id,
+      slug: `${slugBase}-${data.id.slice(0, 8)}`,
+      name: data.name,
+      description: data.description,
+      image_url: data.imagePath,
+      price_cents: data.priceCents,
+      available: data.available,
+      display_order: data.displayOrder,
+    });
+    if (error) throw new Error("Não foi possível cadastrar o extra.");
     return { ok: true };
   });
 

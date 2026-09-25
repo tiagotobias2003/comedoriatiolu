@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- New menu options and sandwich extras use a client-generated UUID so an optional image can be uploaded under its final item path before insertion, with rollback on failure.
