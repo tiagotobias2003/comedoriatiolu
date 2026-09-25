@@ -94,7 +94,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 
     <section id="opcoes" className="cordel-paper scroll-mt-20 px-5 pb-16 pt-32 sm:px-8 lg:pb-24 lg:pt-36">
       <div className="mx-auto max-w-7xl">
-        <SectionTitle step="1" script="Café Regional" title="Guarnições e proteínas" />
+        <SectionTitle step="1" script="Café Regional" title="Escolha sua guarnição e acompanhamento" />
         <p className="mt-4 max-w-2xl text-muted-foreground">Escolha quantas porções quiser. Cada opção possui seu próprio valor.</p>
         <h3 className="mt-10 text-2xl font-extrabold">Guarnições</h3>
         <div className="mt-4 grid gap-3 lg:grid-cols-2">{sides.map((option)=><OptionListItem key={option.id} option={option} quantity={plateQuantities[option.id]??0} onAdd={()=>setPlateQuantities((current)=>({...current,[option.id]:(current[option.id]??0)+1}))}/>)}</div>
