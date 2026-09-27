@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_movements: {
+        Row: {
+          amount_cents: number
+          cash_session_id: string
+          created_at: string
+          id: string
+          movement_type: string
+          operator_id: string
+          reason: string
+        }
+        Insert: {
+          amount_cents: number
+          cash_session_id: string
+          created_at?: string
+          id?: string
+          movement_type: string
+          operator_id: string
+          reason: string
+        }
+        Update: {
+          amount_cents?: number
+          cash_session_id?: string
+          created_at?: string
+          id?: string
+          movement_type?: string
+          operator_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_movements_cash_session_id_fkey"
+            columns: ["cash_session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_sessions: {
+        Row: {
+          closed_at: string | null
+          closing_counted_cents: number | null
+          closing_notes: string
+          created_at: string
+          id: string
+          opened_at: string
+          opening_cents: number
+          operator_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          closed_at?: string | null
+          closing_counted_cents?: number | null
+          closing_notes?: string
+          created_at?: string
+          id?: string
+          opened_at?: string
+          opening_cents?: number
+          operator_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          closed_at?: string | null
+          closing_counted_cents?: number | null
+          closing_notes?: string
+          created_at?: string
+          id?: string
+          opened_at?: string
+          opening_cents?: number
+          operator_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       delivery_neighborhoods: {
         Row: {
           available: boolean
@@ -185,11 +262,54 @@ export type Database = {
           },
         ]
       }
+      order_payments: {
+        Row: {
+          amount_cents: number
+          cash_session_id: string | null
+          created_at: string
+          id: string
+          order_id: string
+          payment_method: string
+        }
+        Insert: {
+          amount_cents: number
+          cash_session_id?: string | null
+          created_at?: string
+          id?: string
+          order_id: string
+          payment_method: string
+        }
+        Update: {
+          amount_cents?: number
+          cash_session_id?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          payment_method?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_cash_session_id_fkey"
+            columns: ["cash_session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address: string | null
           address_complement: string | null
           address_number: string | null
+          cash_session_id: string | null
           change_for_cents: number | null
           created_at: string
           customer_name: string
@@ -199,7 +319,9 @@ export type Database = {
           id: string
           neighborhood_id: string | null
           notes: string
+          operator_id: string | null
           order_number: number
+          order_source: string
           payment_method: string
           status: string
           subtotal_cents: number
@@ -210,6 +332,7 @@ export type Database = {
           address?: string | null
           address_complement?: string | null
           address_number?: string | null
+          cash_session_id?: string | null
           change_for_cents?: number | null
           created_at?: string
           customer_name: string
@@ -219,7 +342,9 @@ export type Database = {
           id?: string
           neighborhood_id?: string | null
           notes?: string
+          operator_id?: string | null
           order_number?: never
+          order_source?: string
           payment_method: string
           status?: string
           subtotal_cents: number
@@ -230,6 +355,7 @@ export type Database = {
           address?: string | null
           address_complement?: string | null
           address_number?: string | null
+          cash_session_id?: string | null
           change_for_cents?: number | null
           created_at?: string
           customer_name?: string
@@ -239,7 +365,9 @@ export type Database = {
           id?: string
           neighborhood_id?: string | null
           notes?: string
+          operator_id?: string | null
           order_number?: never
+          order_source?: string
           payment_method?: string
           status?: string
           subtotal_cents?: number
@@ -247,6 +375,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_cash_session_id_fkey"
+            columns: ["cash_session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_neighborhood_id_fkey"
             columns: ["neighborhood_id"]

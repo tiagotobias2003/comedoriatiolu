@@ -36,6 +36,13 @@
       "when": 1790274260820,
       "tag": "0004_add_menu_option_media",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790550617294,
+      "tag": "0005_add_counter_pos_and_operator_cash_registers",
+      "breakpoints": true
     }
   ]
 }
