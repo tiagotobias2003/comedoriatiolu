@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - New menu options and sandwich extras use a client-generated UUID so an optional image can be uploaded under its final item path before insertion, with rollback on failure.
+
+- Counter sales use one open cash session per operator; totals and split payments are recalculated server-side to preserve financial integrity.
