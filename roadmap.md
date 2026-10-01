@@ -8,5 +8,5 @@
 - [x] Escolha direta dos pratos e extras editáveis para os lanches
 - [x] Cardápio inicia por guarnições e proteínas com fotos; café regional em montagem livre por opção
 - [x] Etapa 2: PDV de balcão e abertura/fechamento de caixa
-- [ ] Etapa 3: estoque, fichas técnicas, CMV e precificação
+- [x] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação

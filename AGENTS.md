@@ -12,3 +12,5 @@
 - New menu options and sandwich extras use a client-generated UUID so an optional image can be uploaded under its final item path before insertion, with rollback on failure.
 
 - Counter sales use one open cash session per operator; totals and split payments are recalculated server-side to preserve financial integrity.
+
+- Inventory uses flexible ingredient units, weighted-average purchase cost, automatic recipe deduction on completed sales, and a 30% target CMV for price suggestions.
