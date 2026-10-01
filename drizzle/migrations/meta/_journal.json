@@ -43,6 +43,13 @@
       "when": 1790550617294,
       "tag": "0005_add_counter_pos_and_operator_cash_registers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790858025850,
+      "tag": "0006_add_inventory_recipes_and_cmv",
+      "breakpoints": true
     }
   ]
 }
