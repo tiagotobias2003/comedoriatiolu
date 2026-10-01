@@ -121,6 +121,42 @@ export type Database = {
         }
         Relationships: []
       }
+      ingredients: {
+        Row: {
+          active: boolean
+          average_cost_cents: number
+          created_at: string
+          current_stock: number
+          id: string
+          minimum_stock: number
+          name: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          average_cost_cents?: number
+          created_at?: string
+          current_stock?: number
+          id?: string
+          minimum_stock?: number
+          name: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          average_cost_cents?: number
+          created_at?: string
+          current_stock?: number
+          id?: string
+          minimum_stock?: number
+          name?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       menu_items: {
         Row: {
           available: boolean
@@ -415,6 +451,44 @@ export type Database = {
         }
         Relationships: []
       }
+      recipe_components: {
+        Row: {
+          created_at: string
+          id: string
+          ingredient_id: string
+          quantity: number
+          target_id: string
+          target_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ingredient_id: string
+          quantity: number
+          target_id: string
+          target_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string
+          quantity?: number
+          target_id?: string
+          target_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_components_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sandwich_extras: {
         Row: {
           available: boolean
@@ -454,6 +528,57 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_movements: {
+        Row: {
+          created_at: string
+          id: string
+          ingredient_id: string
+          movement_type: string
+          operator_id: string | null
+          quantity: number
+          reason: string
+          source_order_item_id: string | null
+          unit_cost_cents: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ingredient_id: string
+          movement_type: string
+          operator_id?: string | null
+          quantity: number
+          reason?: string
+          source_order_item_id?: string | null
+          unit_cost_cents?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string
+          movement_type?: string
+          operator_id?: string | null
+          quantity?: number
+          reason?: string
+          source_order_item_id?: string | null
+          unit_cost_cents?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_source_order_item_id_fkey"
+            columns: ["source_order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -480,12 +605,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      deduct_stock_for_order_item: {
+        Args: { _order_item_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      record_stock_movement: {
+        Args: {
+          _ingredient_id: string
+          _movement_type: string
+          _quantity: number
+          _reason: string
+          _unit_cost_cents: number
+        }
+        Returns: undefined
+      }
+      replace_recipe_components: {
+        Args: { _components: Json; _target_id: string; _target_type: string }
+        Returns: undefined
       }
     }
     Enums: {
