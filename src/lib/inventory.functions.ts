@@ -35,7 +35,7 @@ export const updateIngredient=createServerFn({method:"POST"}).middleware([requir
 });
 
 export const recordStockMovement=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({ingredientId:z.string().uuid(),type:z.enum(["purchase","adjustment_in","adjustment_out"]),quantity:z.number().positive().max(100000000),unitCostCents:z.number().min(0).max(100000000).nullable(),reason:z.string().trim().min(2).max(200)}).parse(input)).handler(async({data,context})=>{
-  await requireManager(context);const {error}=await context.supabase.rpc("record_stock_movement",{_ingredient_id:data.ingredientId,_movement_type:data.type,_quantity:data.quantity,_unit_cost_cents:data.type==="purchase"?data.unitCostCents:null,_reason:data.reason});if(error)throw new Error("Não foi possível registrar a movimentação.");return {ok:true};
+  await requireManager(context);const {error}=await context.supabase.rpc("record_stock_movement",{_ingredient_id:data.ingredientId,_movement_type:data.type,_quantity:data.quantity,_unit_cost_cents:data.type==="purchase"?(data.unitCostCents??0):0,_reason:data.reason});if(error)throw new Error("Não foi possível registrar a movimentação.");return {ok:true};
 });
 
 export const saveRecipe=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({targetType,targetId:z.string().uuid(),components:z.array(z.object({ingredientId:z.string().uuid(),quantity:z.number().positive().max(100000000)})).max(100)}).parse(input)).handler(async({data,context})=>{
