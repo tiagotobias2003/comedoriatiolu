@@ -65,6 +65,8 @@
   --font-display: "Inter", sans-serif;
   --font-sans: "Inter", sans-serif;
   --font-hand: "Inter", sans-serif;
+  --font-menu-display: "Outfit", sans-serif;
+  --font-menu-body: "Figtree", sans-serif;
 }
 
 :root {
@@ -140,6 +142,27 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+.menu-theme {
+  --background: oklch(0.9907 0.0054 95.1);
+  --foreground: oklch(0.3348 0.044 127.91);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.3348 0.044 127.91);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3348 0.044 127.91);
+  --primary: oklch(0.3348 0.044 127.91);
+  --primary-foreground: oklch(0.9907 0.0054 95.1);
+  --secondary: oklch(0.7778 0.151 85.48);
+  --secondary-foreground: oklch(0.285 0.04 127.91);
+  --muted: oklch(0.9586 0.0693 95.91);
+  --muted-foreground: oklch(0.4763 0.0734 121.44);
+  --accent: oklch(0.4763 0.0734 121.44);
+  --accent-foreground: oklch(0.9907 0.0054 95.1);
+  --border: oklch(0.84 0.035 105);
+  --input: oklch(0.84 0.035 105);
+  --ring: oklch(0.7778 0.151 85.48);
+  font-family: var(--font-menu-body);
 }
 
 @layer base {
