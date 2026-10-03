@@ -362,6 +362,7 @@ export type Database = {
           status: string
           subtotal_cents: number
           total_cents: number
+          tracking_token: string
           updated_at: string
         }
         Insert: {
@@ -385,6 +386,7 @@ export type Database = {
           status?: string
           subtotal_cents: number
           total_cents: number
+          tracking_token?: string
           updated_at?: string
         }
         Update: {
@@ -408,6 +410,7 @@ export type Database = {
           status?: string
           subtotal_cents?: number
           total_cents?: number
+          tracking_token?: string
           updated_at?: string
         }
         Relationships: [
