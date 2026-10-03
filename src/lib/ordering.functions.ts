@@ -27,6 +27,19 @@ const createOrderSchema = z.object({
   items: z.array(cartItemSchema).min(1).max(30),
 });
 
+const trackingTokenSchema = z.object({ token: z.string().uuid() });
+const findOrderSchema = z.object({ orderNumber: z.number().int().positive(), phoneLast4: z.string().regex(/^\d{4}$/) });
+
+function trackingDetails(selections: Json): string[] {
+  if (!Array.isArray(selections)) return [];
+  return selections.flatMap((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const name = typeof entry["name"] === "string" ? entry["name"] : "";
+    const quantity = typeof entry["quantity"] === "number" ? entry["quantity"] : 1;
+    return name ? [`${quantity > 1 ? `${quantity}× ` : ""}${name}`] : [];
+  });
+}
+
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
@@ -144,7 +157,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       subtotal_cents: subtotal,
       delivery_fee_cents: deliveryFee,
       total_cents: subtotal + deliveryFee,
-    }).select("id,order_number,total_cents").single();
+    }).select("id,order_number,total_cents,tracking_token").single();
     if (orderError || !order) throw new Error("Não foi possível registrar o pedido.");
     const { error: itemsError } = await supabaseAdmin.from("order_items").insert(pricedItems.map((item) => ({
       order_id: order.id,
@@ -159,7 +172,40 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       await supabaseAdmin.from("orders").delete().eq("id", order.id);
       throw new Error("Não foi possível salvar os itens do pedido.");
     }
-    return { orderNumber: order.order_number, totalCents: order.total_cents };
+    return { orderNumber: order.order_number, totalCents: order.total_cents, token: order.tracking_token };
+  });
+
+export const getPublicOrderTracking = createServerFn({ method: "GET" })
+  .inputValidator((input) => trackingTokenSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error } = await supabaseAdmin.from("orders")
+      .select("order_number,fulfillment_type,total_cents,status,created_at,updated_at,order_items(id,item_name,quantity,unit_price_cents,selections)")
+      .eq("tracking_token", data.token)
+      .maybeSingle();
+    if (error || !order) throw new Error("Pedido não encontrado.");
+    return {
+      orderNumber: Number(order.order_number),
+      fulfillmentType: order.fulfillment_type,
+      totalCents: order.total_cents,
+      status: order.status,
+      createdAt: order.created_at,
+      updatedAt: order.updated_at,
+      items: order.order_items.map((item) => ({ id: item.id, name: item.item_name, quantity: item.quantity, unitPriceCents: item.unit_price_cents, details: trackingDetails(item.selections) })),
+    };
+  });
+
+export const findPublicOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => findOrderSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error } = await supabaseAdmin.from("orders")
+      .select("order_number,customer_phone,tracking_token")
+      .eq("order_number", data.orderNumber)
+      .maybeSingle();
+    const digits = order?.customer_phone.replace(/\D/g, "") ?? "";
+    if (error || !order || !digits.endsWith(data.phoneLast4)) throw new Error("Pedido não encontrado. Confira os dados informados.");
+    return { orderNumber: Number(order.order_number), token: order.tracking_token };
   });
 
 export const getOrderAdminData = createServerFn({ method: "GET" })

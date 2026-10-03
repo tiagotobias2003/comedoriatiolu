@@ -50,6 +50,13 @@
       "when": 1790858025850,
       "tag": "0006_add_inventory_recipes_and_cmv",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791042558230,
+      "tag": "0007_add_public_order_tracking_token",
+      "breakpoints": true
     }
   ]
 }
