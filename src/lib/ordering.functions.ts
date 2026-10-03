@@ -34,8 +34,8 @@ function trackingDetails(selections: Json): string[] {
   if (!Array.isArray(selections)) return [];
   return selections.flatMap((entry) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
-    const name = typeof entry.name === "string" ? entry.name : "";
-    const quantity = typeof entry.quantity === "number" ? entry.quantity : 1;
+    const name = typeof entry["name"] === "string" ? entry["name"] : "";
+    const quantity = typeof entry["quantity"] === "number" ? entry["quantity"] : 1;
     return name ? [`${quantity > 1 ? `${quantity}× ` : ""}${name}`] : [];
   });
 }
