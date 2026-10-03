@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Check, Clock3, MapPin, PackageCheck, RefreshCw, Search, Store, Truck } from "lucide-react";
+import { ArrowLeft, Check, Clock3, PackageCheck, RefreshCw, Search, Store, Truck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,6 +120,6 @@ export function OrderTracking({ token }: { token: string }) {
   </TrackingShell>;
 }
 
-function TrackingShell({ children }: { children: React.ReactNode }) {
+function TrackingShell({ children }: { children: ReactNode }) {
   return <div className="menu-theme min-h-screen bg-background font-menu-body text-foreground"><header className="border-b bg-primary text-primary-foreground"><div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5"><Link to="/" className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-12 rounded-md object-cover"/><strong className="hidden font-menu-display text-xl sm:block">Comedoria do Tio Lú</strong></Link><Button asChild variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/"><ArrowLeft/>Cardápio</Link></Button></div></header>{children}<footer className="border-t-4 border-secondary bg-primary px-5 py-6 text-center text-primary-foreground"><p className="font-menu-display text-lg font-bold">Comedoria do Tio Lú</p></footer></div>;
 }

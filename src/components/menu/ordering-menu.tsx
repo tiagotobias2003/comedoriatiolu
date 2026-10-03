@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bike, Check, ChevronRight, LogIn, Minus, Plus, ShoppingBasket, Store, Trash2 } from "lucide-react";
+import { Bike, Check, ChevronRight, ClipboardList, LogIn, Minus, Plus, ShoppingBasket, Store, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { createPublicOrder } from "@/lib/ordering.functions";
+import { saveTrackedOrder } from "@/components/menu/order-tracking";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 import coverImage from "@/assets/cardapio-capa-regional.jpg";
 import cuscuzImage from "@/assets/cardapio-mosaico-cuscuz.jpg";
@@ -41,9 +42,9 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
   const [neighborhoodId, setNeighborhoodId] = useState("");
   const [payment, setPayment] = useState("pix");
-  const [confirmed, setConfirmed] = useState<{ orderNumber: number; totalCents: number } | null>(null);
+  const [confirmed, setConfirmed] = useState<{ orderNumber: number; totalCents: number; token: string } | null>(null);
   const createOrder = useServerFn(createPublicOrder);
-  const orderMutation = useMutation({ mutationFn: createOrder, onSuccess: (result) => { setConfirmed(result); setCart([]); setCheckout(false); setCartOpen(false); } });
+  const orderMutation = useMutation({ mutationFn: createOrder, onSuccess: (result) => { saveTrackedOrder({ token: result.token, orderNumber: result.orderNumber, savedAt: new Date().toISOString() }); setConfirmed(result); setCart([]); setCheckout(false); setCartOpen(false); } });
 
   const sides = data.options.filter((option) => option.option_group === "side");
   const plate = data.items.find((item) => item.category === "prato");
@@ -89,7 +90,8 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-8">
         <Link to="/" className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-12 rounded-md object-cover sm:size-14"/><span className="hidden font-menu-display text-xl font-bold sm:block">Comedoria do Tio Lú</span></Link>
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="hidden text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:inline-flex"><Link to="/auth"><LogIn/> Área da equipe</Link></Button>
+          <Button asChild variant="ghost" size="sm" className="text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/acompanhar"><ClipboardList/><span className="hidden sm:inline">Acompanhar pedido</span></Link></Button>
+          <Button asChild variant="ghost" size="sm" className="hidden text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground lg:inline-flex"><Link to="/auth"><LogIn/> Área da equipe</Link></Button>
           <Button variant="secondary" size="touch" onClick={() => setCartOpen(true)} className="relative"><ShoppingBasket/> Carrinho <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-primary-foreground">{cartCount}</span></Button>
         </div>
       </div>
@@ -161,7 +163,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </form>
     </DialogContent></Dialog>
 
-    <Dialog open={Boolean(confirmed)} onOpenChange={(open)=>!open&&setConfirmed(null)}><DialogContent className="rounded-2xl text-center sm:max-w-md"><div className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-accent-foreground"><Check className="size-8"/></div><DialogHeader className="text-center"><DialogTitle className="font-menu-display text-3xl">Pedido confirmado!</DialogTitle><DialogDescription>A Comedoria recebeu seu pedido e já vai cuidar de tudo.</DialogDescription></DialogHeader>{confirmed&&<div className="rounded-xl bg-muted p-5"><p className="text-sm font-bold text-muted-foreground">NÚMERO DO PEDIDO</p><p className="font-menu-display text-4xl font-bold text-primary">#{String(confirmed.orderNumber).padStart(4,"0")}</p><p className="mt-2 font-extrabold">{money(confirmed.totalCents)}</p></div>}<Button variant="pos" size="touch" onClick={()=>setConfirmed(null)}>Voltar ao cardápio</Button></DialogContent></Dialog>
+    <Dialog open={Boolean(confirmed)} onOpenChange={(open)=>!open&&setConfirmed(null)}><DialogContent className="rounded-2xl text-center sm:max-w-md"><div className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-accent-foreground"><Check className="size-8"/></div><DialogHeader className="text-center"><DialogTitle className="font-menu-display text-3xl">Pedido confirmado!</DialogTitle><DialogDescription>A Comedoria recebeu seu pedido e já vai cuidar de tudo.</DialogDescription></DialogHeader>{confirmed&&<><div className="rounded-xl bg-muted p-5"><p className="text-sm font-bold text-muted-foreground">NÚMERO DO PEDIDO</p><p className="font-menu-display text-4xl font-bold text-primary">#{String(confirmed.orderNumber).padStart(4,"0")}</p><p className="mt-2 font-extrabold">{money(confirmed.totalCents)}</p></div><Button asChild variant="pos" size="touch"><Link to="/acompanhar/$token" params={{token:confirmed.token}}><ClipboardList/>Acompanhar pedido</Link></Button></>}<Button variant="outline" size="touch" onClick={()=>setConfirmed(null)}>Voltar ao cardápio</Button></DialogContent></Dialog>
   </main>;
 }
 

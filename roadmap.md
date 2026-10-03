@@ -10,4 +10,4 @@
 - [x] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [x] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação
-- [ ] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
+- [x] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
