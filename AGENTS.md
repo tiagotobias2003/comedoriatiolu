@@ -16,3 +16,4 @@
 - Inventory uses flexible ingredient units, weighted-average purchase cost, automatic recipe deduction on completed sales, and a 30% target CMV for price suggestions.
 
 - Public order tracking uses an unguessable per-order token; manual lookup verifies the order number and phone suffix, and public responses exclude PII.
+- Kitchen orders use the existing order lifecycle and shared transition rules, sorted by arrival with order number as a tie-breaker; paid counter sales enter as received so preparation is tracked separately from payment.

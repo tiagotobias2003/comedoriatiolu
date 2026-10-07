@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { activeKitchenStatuses, canAdvanceKitchenOrder, sortKitchenOrders } from "@/lib/kitchen-rules";
 
 const paymentMethod=z.enum(["pix","cash","debit_card","credit_card","digital_wallet"]);
 const saleItem=z.object({menuItemId:z.string().uuid(),quantity:z.number().int().min(1).max(20),selectionIds:z.array(z.string().uuid()).max(100),extras:z.array(z.object({id:z.string().uuid(),quantity:z.number().int().min(1).max(5)})).max(20),notes:z.string().trim().max(240).default("")});
@@ -33,24 +34,20 @@ export const getKitchenOrders=createServerFn({method:"GET"}).middleware([require
   await requireStaff(context);
   const {data,error}=await context.supabase.from("orders")
     .select("id,order_number,customer_name,fulfillment_type,order_source,status,notes,created_at,order_items(id,item_name,quantity,selections,notes)")
-    .in("status",["received","confirmed","preparing","ready","out_for_delivery"])
+    .in("status",[...activeKitchenStatuses])
     .order("created_at",{ascending:true})
-    .limit(100);
+    .order("order_number",{ascending:true});
   if(error)throw new Error("Não foi possível carregar a fila da cozinha.");
-  return data??[];
+  return sortKitchenOrders(data??[]);
 });
 
 export const updateKitchenOrderStatus=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({id:z.string().uuid(),status:kitchenStatus}).parse(input)).handler(async({data,context})=>{
   await requireStaff(context);
   const {data:order,error:readError}=await context.supabase.from("orders").select("id,status,fulfillment_type").eq("id",data.id).maybeSingle();
   if(readError||!order)throw new Error("Pedido não encontrado.");
-  const flow=order.fulfillment_type==="delivery"?["received","confirmed","preparing","ready","out_for_delivery","completed"]:["received","confirmed","preparing","ready","completed"];
-  const currentIndex=flow.indexOf(order.status);
-  const validNext=currentIndex>=0&&flow[currentIndex+1]===data.status;
-  if(data.status!=="cancelled"&&!validNext)throw new Error("Este pedido já foi atualizado. Recarregue a fila.");
-  if(["completed","cancelled"].includes(order.status))throw new Error("Este pedido já foi encerrado.");
-  const {error}=await context.supabase.from("orders").update({status:data.status,updated_at:new Date().toISOString()}).eq("id",data.id).eq("status",order.status);
-  if(error)throw new Error("Não foi possível atualizar o pedido.");
+  if(!canAdvanceKitchenOrder(order.status,data.status,order.fulfillment_type))throw new Error("Este pedido já foi atualizado. Recarregue a fila.");
+  const {data:updated,error}=await context.supabase.from("orders").update({status:data.status,updated_at:new Date().toISOString()}).eq("id",data.id).eq("status",order.status).select("id").maybeSingle();
+  if(error||!updated)throw new Error("O pedido mudou ou não pôde ser atualizado. Recarregue a fila.");
   return {ok:true};
 });
 
