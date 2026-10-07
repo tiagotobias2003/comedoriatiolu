@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getKitchenOrders, updateKitchenOrderStatus } from "@/lib/pos.functions";
+import { nextKitchenStatus } from "@/lib/kitchen-rules";
 
 const statusLabels:Record<string,string>={received:"Recebido",confirmed:"Confirmado",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega"};
 const nextLabels:Record<string,string>={confirmed:"Confirmar pedido",preparing:"Iniciar preparo",ready:"Marcar como pronto",out_for_delivery:"Saiu para entrega",completed:"Concluir pedido"};
@@ -16,8 +17,8 @@ function selectionNames(value:unknown){
   return value.flatMap((entry)=>{
     if(!entry||typeof entry!=="object"||Array.isArray(entry))return [];
     const item=entry as Record<string,unknown>;
-    const name=typeof item.name==="string"?item.name:"";
-    const quantity=typeof item.quantity==="number"?item.quantity:1;
+    const name=typeof item["name"]==="string"?item["name"]:"";
+    const quantity=typeof item["quantity"]==="number"?item["quantity"]:1;
     return name?[`${quantity>1?`${quantity}× `:""}${name}`]:[];
   });
 }
@@ -44,14 +45,15 @@ export function KitchenPanel(){
       <div className="flex items-center gap-3"><Badge variant="secondary">{orders.length} em atendimento</Badge><Button variant="outline" size="icon" aria-label="Atualizar fila" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching?"animate-spin":""}/></Button></div>
     </div>
     {query.error&&<p className="mt-4 rounded-lg border border-destructive p-4 text-sm font-bold text-destructive">{query.error.message}</p>}
+    {mutation.error&&<p role="alert" className="mt-4 text-sm font-bold text-destructive">{mutation.error.message}</p>}
+    {query.isLoading&&<p className="py-12 text-center text-muted-foreground">Carregando pedidos...</p>}
     {!query.isLoading&&!query.error&&!orders.length&&<div className="py-16 text-center"><CheckCircle2 className="mx-auto size-10 text-primary"/><h3 className="mt-3 text-xl font-bold">Fila em dia</h3><p className="text-sm text-muted-foreground">Nenhum pedido aguardando preparo.</p></div>}
     <div className="mt-5 grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">{orders.map((order,index)=>{
       const ageMinutes=Math.floor((now-new Date(order.created_at).getTime())/60000);
-      const flow=order.fulfillment_type==="delivery"?["received","confirmed","preparing","ready","out_for_delivery","completed"]:["received","confirmed","preparing","ready","completed"];
-      const next=flow[flow.indexOf(order.status)+1];
+      const next=nextKitchenStatus(order.status,order.fulfillment_type);
       const priority=ageMinutes>=30?"border-destructive":ageMinutes>=15?"border-secondary":"border-border";
-      return <article key={order.id} className={`overflow-hidden rounded-lg border-2 bg-card ${priority}`}>
-        <header className="flex items-start justify-between gap-3 border-b p-4"><div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary font-bold text-primary-foreground">{index+1}</span><div><h3 className="text-xl font-bold">Pedido #{String(order.order_number).padStart(4,"0")}</h3><p className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">{order.order_source==="counter"?<Store className="size-3.5"/>:<Truck className="size-3.5"/>}{order.order_source==="counter"?"Balcão":order.fulfillment_type==="delivery"?"Delivery":"Retirada"} · {new Date(order.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p></div></div><div className="text-right"><Badge>{statusLabels[order.status]??order.status}</Badge><p className={`mt-2 flex items-center justify-end gap-1 text-sm font-bold ${ageMinutes>=30?"text-destructive":ageMinutes>=15?"text-secondary-foreground":"text-muted-foreground"}`}><Clock3 className="size-4"/>{waitLabel(order.created_at,now)}</p></div></header>
+      return <article key={order.id} aria-label={`Pedido ${order.order_number}`} className={`min-w-0 overflow-hidden rounded-lg border-2 bg-card ${priority}`}>
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4"><div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary font-bold text-primary-foreground">{index+1}</span><div><h3 className="text-xl font-bold">Pedido #{String(order.order_number).padStart(4,"0")}</h3>{index===0&&<p className="text-xs font-bold text-primary">Primeiro da fila</p>}<p className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">{order.order_source==="counter"?<Store className="size-3.5"/>:<Truck className="size-3.5"/>}{order.order_source==="counter"?"Balcão":order.fulfillment_type==="delivery"?"Delivery":"Retirada"} · {new Date(order.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p></div></div><div className="text-right"><Badge>{statusLabels[order.status]??order.status}</Badge><p className={`mt-2 flex items-center justify-end gap-1 text-sm font-bold ${ageMinutes>=30?"text-destructive":ageMinutes>=15?"text-secondary-foreground":"text-muted-foreground"}`}><Clock3 className="size-4"/>{waitLabel(order.created_at,now)}</p></div></header>
         <div className="divide-y">{order.order_items.map((item)=><div key={item.id} className="p-4"><p className="text-base font-bold"><span className="mr-2 text-primary">{item.quantity}×</span>{item.item_name}</p>{selectionNames(item.selections).length>0&&<ul className="mt-2 space-y-1 border-l-2 border-secondary pl-3 text-sm">{selectionNames(item.selections).map((name,detailIndex)=><li key={`${name}-${detailIndex}`}>{name}</li>)}</ul>}{item.notes&&<p className="mt-2 rounded-md bg-muted px-3 py-2 text-sm font-semibold">Obs.: {item.notes}</p>}</div>)}</div>
         {order.notes&&<p className="mx-4 mb-4 rounded-md bg-secondary p-3 text-sm font-semibold">Observação do pedido: {order.notes}</p>}
         <footer className="flex flex-wrap gap-2 border-t p-4">{next&&<Button className="flex-1" variant="pos" disabled={mutation.isPending} onClick={()=>mutation.mutate({data:{id:order.id,status:next as "confirmed"|"preparing"|"ready"|"out_for_delivery"|"completed"}})}><CheckCircle2/>{nextLabels[next]}</Button>}<AlertDialog><AlertDialogTrigger asChild><Button variant="outline" disabled={mutation.isPending}>Cancelar</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Cancelar o pedido #{String(order.order_number).padStart(4,"0")}?</AlertDialogTitle><AlertDialogDescription>O pedido sairá imediatamente da fila da cozinha.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Voltar</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={()=>mutation.mutate({data:{id:order.id,status:"cancelled"}})}>Cancelar pedido</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></footer>
