@@ -38,7 +38,18 @@ export const getKitchenOrders=createServerFn({method:"GET"}).middleware([require
     .order("created_at",{ascending:true})
     .order("order_number",{ascending:true});
   if(error)throw new Error("Não foi possível carregar a fila da cozinha.");
-  return sortKitchenOrders(data??[]);
+  const localDate=new Date(Date.now()-3*60*60*1000).toISOString().slice(0,10);
+  const startOfDay=`${localDate}T00:00:00-03:00`;
+  const prepared:{created_at:string;ready_at:string|null}[]=[];
+  for(let offset=0;;offset+=1000){
+    const result=await context.supabase.from("orders").select("created_at,ready_at")
+      .gte("ready_at",startOfDay).neq("status","cancelled").order("ready_at").order("id").range(offset,offset+999);
+    if(result.error)throw new Error("Não foi possível carregar os tempos da cozinha.");
+    const page=result.data??[];
+    prepared.push(...page);
+    if(page.length<1000)break;
+  }
+  return {orders:sortKitchenOrders(data??[]),prepared};
 });
 
 export const updateKitchenOrderStatus=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({id:z.string().uuid(),status:kitchenStatus}).parse(input)).handler(async({data,context})=>{
