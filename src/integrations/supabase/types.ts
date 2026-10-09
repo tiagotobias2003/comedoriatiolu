@@ -359,6 +359,7 @@ export type Database = {
           order_number: number
           order_source: string
           payment_method: string
+          ready_at: string | null
           status: string
           subtotal_cents: number
           total_cents: number
@@ -383,6 +384,7 @@ export type Database = {
           order_number?: never
           order_source?: string
           payment_method: string
+          ready_at?: string | null
           status?: string
           subtotal_cents: number
           total_cents: number
@@ -407,6 +409,7 @@ export type Database = {
           order_number?: never
           order_source?: string
           payment_method?: string
+          ready_at?: string | null
           status?: string
           subtotal_cents?: number
           total_cents?: number
