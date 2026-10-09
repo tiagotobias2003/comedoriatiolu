@@ -11,4 +11,4 @@
 - [x] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação
 - [x] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
-- [ ] Painel da cozinha: todos os canais, ordem de chegada e avanço de atendimento (continuação solicitada)
+- [x] Painel da cozinha: todos os canais, ordem de chegada e avanço de atendimento; fluxo de balcão até conclusão validado
