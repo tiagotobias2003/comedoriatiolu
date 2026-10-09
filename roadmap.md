@@ -12,3 +12,4 @@
 - [ ] Etapa 4: relatórios e exportação
 - [x] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
 - [x] Painel da cozinha: todos os canais, ordem de chegada e avanço de atendimento; fluxo de balcão até conclusão validado
+- [ ] Indicadores da cozinha: média até Pronto, menor espera dentro do prazo, maior espera e atrasos após 15 minutos

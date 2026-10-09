@@ -11,3 +11,25 @@ export function canAdvanceKitchenOrder(current:string,next:KitchenStatus,fulfill
 export function sortKitchenOrders<T extends {created_at:string;order_number:number}>(orders:T[]):T[]{
   return [...orders].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.order_number-b.order_number);
 }
+
+export const kitchenDeadlineMs=15*60*1000;
+export function kitchenWaitMs(order:{created_at:string;status:string},now:number):number|null {
+  if(!["received","confirmed","preparing"].includes(order.status))return null;
+  const created=Date.parse(order.created_at);
+  return Number.isFinite(created)?Math.max(0,now-created):null;
+}
+export function kitchenMetrics(orders:{created_at:string;status:string}[],prepared:{created_at:string;ready_at:string|null}[],now:number){
+  const waits=orders.map((order)=>kitchenWaitMs(order,now)).filter((wait):wait is number=>wait!==null);
+  const onTime=waits.filter((wait)=>wait<=kitchenDeadlineMs);
+  const durations=prepared.flatMap((order)=>{
+    if(!order.ready_at)return [];
+    const duration=Date.parse(order.ready_at)-Date.parse(order.created_at);
+    return Number.isFinite(duration)&&duration>=0?[duration]:[];
+  });
+  return {
+    averageMs:durations.length?durations.reduce((sum,duration)=>sum+duration,0)/durations.length:null,
+    minimumMs:onTime.length?Math.min(...onTime):null,
+    maximumMs:waits.length?Math.max(...waits):null,
+    overdueCount:waits.filter((wait)=>wait>kitchenDeadlineMs).length,
+  };
+}
