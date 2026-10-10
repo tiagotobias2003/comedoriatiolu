@@ -10,6 +10,7 @@
 - [x] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [x] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação
+- [ ] Transferir seleção e finalização para o carrinho; adicionar Salgados, Bebidas e Sobremesas com cadastro pela equipe
 - [x] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
 - [x] Painel da cozinha: todos os canais, ordem de chegada e avanço de atendimento; fluxo de balcão até conclusão validado
 - [x] Indicadores da cozinha: média até Pronto, menor espera dentro do prazo, maior espera e atrasos após 15 minutos; atualização validada com pedido real de teste

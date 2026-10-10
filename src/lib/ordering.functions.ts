@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { productCategorySchema } from "@/lib/menu-categories";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -242,6 +243,28 @@ export const getOrderAdminData = createServerFn({ method: "GET" })
     };
   });
 
+export const createMenuItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(), name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500), imagePath: z.string().trim().max(500).nullable(),
+    category: productCategorySchema, priceCents: z.number().int().min(0),
+    available: z.boolean(), displayOrder: z.number().int().min(0).max(999),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    if (data.imagePath && !data.imagePath.startsWith(`items/${data.id}/`)) throw new Error("Caminho de imagem inválido.");
+    const slugBase = data.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+    const { error } = await context.supabase.from("menu_items").insert({
+      id: data.id, slug: `${slugBase}-${data.id.slice(0, 8)}`, name: data.name,
+      description: data.description, image_url: data.imagePath, category: data.category,
+      price_cents: data.priceCents, available: data.available, display_order: data.displayOrder,
+      included_sides: 0, protein_group: "none",
+    });
+    if (error) throw new Error("Não foi possível cadastrar o item.");
+    return { ok: true };
+  });
+
 export const updateMenuPrice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ id: z.string().uuid(), priceCents: z.number().int().min(0), available: z.boolean() }).parse(input))
@@ -259,6 +282,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(500),
     imagePath: z.string().trim().max(500).nullable(),
+    category: productCategorySchema.optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -267,6 +291,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
       name: data.name,
       description: data.description,
       image_url: data.imagePath,
+      ...(data.category ? { category: data.category } : {}),
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível salvar a foto e a descrição.");
