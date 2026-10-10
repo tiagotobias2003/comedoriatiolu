@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { productCategorySchema } from "@/lib/menu-categories";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -259,6 +260,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(500),
     imagePath: z.string().trim().max(500).nullable(),
+    category: productCategorySchema.optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -267,6 +269,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
       name: data.name,
       description: data.description,
       image_url: data.imagePath,
+      ...(data.category ? { category: data.category } : {}),
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível salvar a foto e a descrição.");
