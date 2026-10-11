@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Cardápio — Comedoria do Tio Lú" },
-      { name: "description", content: "Conheça os pratos regionais, especiais e sanduíches da Comedoria do Tio Lú, em Maceió." },
+      { name: "description", content: "Peça café regional, lanches, salgados, bebidas e sobremesas da Comedoria do Tio Lú, em Maceió." },
       { property: "og:title", content: "Cardápio — Comedoria do Tio Lú" },
       { property: "og:description", content: "Comida regional feita com sabor, tradição e gente boa na parte alta de Maceió." },
       { property: "og:type", content: "website" },

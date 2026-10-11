@@ -18,3 +18,6 @@
 - Public order tracking uses an unguessable per-order token; manual lookup verifies the order number and phone suffix, and public responses exclude PII.
 - Kitchen orders use the existing order lifecycle and shared transition rules, sorted by arrival with order number as a tie-breaker; paid counter sales enter as received so preparation is tracked separately from payment.
 - Kitchen preparation metrics use a database-captured first-ready timestamp across all status update paths; historical orders without that timestamp are excluded rather than assigned estimated preparation times.
+
+- Simple menu categories share menu_items and the existing order, recipe and POS paths; category validation is centralized to keep public and staff catalogs consistent.
+- Regional plate selections remain editable in the shopping cart and are serialized as one configured plate only at checkout, preserving server-side pricing and recipe deduction.
