@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Calculadora de troco na venda atual integrada à finalização; indicadores do dashboard iguais aos da cozinha
+
 - [x] Etapa 1: identidade visual, acesso, perfis e painel inicial
 - [x] Página inicial pública com cardápio virtual e acesso discreto da equipe
 - [x] Cardápio sertanejo com montagem de pratos, carrinho e checkout para retirada/delivery
