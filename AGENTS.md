@@ -22,4 +22,5 @@
 - Simple menu categories share menu_items and the existing order, recipe and POS paths; category validation is centralized to keep public and staff catalogs consistent.
 - Regional plate selections remain editable in the shopping cart and are serialized as one configured plate only at checkout, preserving server-side pricing and recipe deduction.
 - POS cash-change calculations apply only the net cash due to existing server-validated split payments, keeping returned change out of cash revenue.
+- POS payment inputs represent received amounts; a shared settlement helper normalizes cash to the net due, and an operator review dialog gates submission to prevent premature checkout.
 - Dashboard and kitchen reuse one kitchen-indicator component and query to keep preparation metrics consistent.
