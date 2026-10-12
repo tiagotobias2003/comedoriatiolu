@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Ordenar cardápio: café regional, lanches, salgados, bebidas e sobremesas
+- [ ] Calcular troco automaticamente pelos pagamentos e exigir conferência antes de finalizar; validar venda dividida
+
 - [x] Calculadora de troco na venda atual integrada à finalização; indicadores do dashboard iguais aos da cozinha; venda dividida e registro líquido no caixa validados
 
 - [x] Etapa 1: identidade visual, acesso, perfis e painel inicial
