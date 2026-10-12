@@ -127,20 +127,20 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </div>
     </section>
 
+    <section className="bg-primary px-5 py-16 text-primary-foreground sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-7xl"><SectionTitle step="2" script="Entre dois pães" title="Lanches" inverse />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openSandwichBuilder(item)} action="Escolher extras" dark />)}</div>
+      </div>
+    </section>
+
     {additionalMenuCategories.map((category, index) => {
       const items = data.items.filter((item) => item.category === category.value);
       return <section key={category.value} id={category.value} className={`${index % 2 === 0 ? "bg-card" : "bg-background"} px-5 py-14 sm:px-8 lg:py-20`}>
-        <div className="mx-auto max-w-7xl"><SectionTitle step={String(index + 2)} script="Nosso cardápio" title={category.label} />
+        <div className="mx-auto max-w-7xl"><SectionTitle step={String(index + 3)} script="Nosso cardápio" title={category.label} />
           {items.length ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => <ProductCard key={item.id} item={item} onAdd={() => addItem(item)} action="Adicionar" />)}</div> : <p className="mt-6 text-muted-foreground">Nenhum item disponível nesta categoria no momento.</p>}
         </div>
       </section>;
     })}
-
-    <section className="bg-primary px-5 py-16 text-primary-foreground sm:px-8 lg:py-24">
-      <div className="mx-auto max-w-7xl"><SectionTitle step="5" script="Entre dois pães" title="Lanches" inverse />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sandwiches.map((item) => <ProductCard key={item.id} item={item} onAdd={() => openSandwichBuilder(item)} action="Escolher extras" dark />)}</div>
-      </div>
-    </section>
 
     <footer className="border-t-4 border-secondary bg-primary px-5 py-8 text-primary-foreground"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="font-menu-display text-xl font-bold">Comedoria do Tio Lú</p><p className="font-menu-body text-lg text-secondary">Sabor · tradição · gente boa</p><Button asChild variant="ghost" size="sm"><Link to="/auth"><LogIn/> Área da equipe</Link></Button></div></footer>
 
