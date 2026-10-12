@@ -7,7 +7,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getKitchenOrders, updateKitchenOrderStatus } from "@/lib/pos.functions";
-import { nextKitchenStatus, kitchenMetrics, kitchenWaitMs, kitchenDeadlineMs } from "@/lib/kitchen-rules";
+import { nextKitchenStatus, kitchenWaitMs, kitchenDeadlineMs } from "@/lib/kitchen-rules";
+import { KitchenIndicators } from "@/components/admin/kitchen-indicators";
 
 const statusLabels:Record<string,string>={received:"Recebido",confirmed:"Confirmado",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega"};
 const nextLabels:Record<string,string>={confirmed:"Confirmar pedido",preparing:"Iniciar preparo",ready:"Marcar como pronto",out_for_delivery:"Saiu para entrega",completed:"Concluir pedido"};
@@ -39,21 +40,12 @@ export function KitchenPanel(){
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer)},[]);
   const orders=query.data?.orders??[];
-  const metrics=kitchenMetrics(orders,query.data?.prepared??[],now);
-  const duration=(ms:number|null)=>ms===null?"—":`${Math.floor(ms/60000)} min ${Math.floor(ms%60000/1000)} s`;
-  const indicators=[
-    {label:"Tempo médio de espera",value:duration(metrics.averageMs),detail:"Até Pronto · hoje",alert:false},
-    {label:"Tempo mínimo",value:duration(metrics.minimumMs),detail:"Menor espera dentro de 15 min",alert:false},
-    {label:"Tempo máximo",value:duration(metrics.maximumMs),detail:"Maior espera da fila",alert:metrics.maximumMs!==null&&metrics.maximumMs>kitchenDeadlineMs},
-    {label:"Pedidos em atraso",value:String(metrics.overdueCount),detail:"Em preparo há mais de 15 min",alert:metrics.overdueCount>0},
-  ];
   return <section className="mt-4">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
       <div><p className="text-xs font-bold uppercase text-primary">Fila em ordem de chegada</p><h2 className="flex items-center gap-2 text-2xl font-bold"><ChefHat className="size-6"/>Cozinha</h2></div>
       <div className="flex items-center gap-3"><Badge variant="secondary">{orders.length} em atendimento</Badge><Button variant="outline" size="icon" aria-label="Atualizar fila" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching?"animate-spin":""}/></Button></div>
     </div>
-    <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores da cozinha">{indicators.map((indicator)=><article key={indicator.label} className="min-w-0 rounded-lg border bg-card p-4"><p className="text-xs font-bold uppercase text-muted-foreground">{indicator.label}</p><p className={`mt-2 break-words text-2xl font-bold ${indicator.alert?"text-destructive":"text-primary"}`}>{query.isLoading?"—":indicator.value}</p><p className="mt-1 text-xs text-muted-foreground">{indicator.detail}</p></article>)}</div>
-    {!query.isLoading&&!query.error&&metrics.averageMs===null&&<p className="mt-2 text-xs text-muted-foreground">Sem pedidos com horário de Pronto registrado hoje.</p>}
+    <KitchenIndicators/>
     {query.error&&<p className="mt-4 rounded-lg border border-destructive p-4 text-sm font-bold text-destructive">{query.error.message}</p>}
     {mutation.error&&<p role="alert" className="mt-4 text-sm font-bold text-destructive">{mutation.error.message}</p>}
     {query.isLoading&&<p className="py-12 text-center text-muted-foreground">Carregando pedidos...</p>}

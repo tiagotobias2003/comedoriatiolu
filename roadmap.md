@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Calculadora de troco na venda atual integrada à finalização; indicadores do dashboard iguais aos da cozinha
+- [x] Calculadora de troco na venda atual integrada à finalização; indicadores do dashboard iguais aos da cozinha; venda dividida e registro líquido no caixa validados
 
 - [x] Etapa 1: identidade visual, acesso, perfis e painel inicial
 - [x] Página inicial pública com cardápio virtual e acesso discreto da equipe
