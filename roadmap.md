@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Administração exclusiva: unidades por bairro, aprovação e perfis de colaboradores
+- [ ] Seleção de unidade pelo cliente, conta opcional com contato e histórico
+- [ ] Acessos por função e lista de entregas protegida
 
 - [x] Ordenar cardápio: café regional, lanches, salgados, bebidas e sobremesas
 - [x] Calcular troco automaticamente pelos pagamentos e exigir conferência antes de finalizar; venda dividida validada com registro líquido no caixa
