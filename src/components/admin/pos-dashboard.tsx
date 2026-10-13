@@ -35,7 +35,8 @@ export function PosDashboard(){
  const cashSales=(data?.payments??[]).filter((p)=>p.payment_method==="cash").reduce((s,p)=>s+p.amount_cents,0),supplies=(data?.movements??[]).filter((m)=>m.movement_type==="supply").reduce((s,m)=>s+m.amount_cents,0),withdrawals=(data?.movements??[]).filter((m)=>m.movement_type==="withdrawal").reduce((s,m)=>s+m.amount_cents,0),expected=(data?.session?.opening_cents??0)+cashSales+supplies-withdrawals;
  const otherPayments=payments.filter((p)=>p.method!=="cash").reduce((sum,p)=>sum+cents(p.value),0);
  const settlement=settlePayments(total,payments.map(p=>({method:p.method,amountCents:cents(p.value)})));
- const received=settlement.receivedCents?(settlement.receivedCents/100).toFixed(2).replace(".",","):"";
+ const cashEntries=payments.filter(p=>p.method==="cash");
+ const received=cashEntries.length===1?(cashEntries[0]?.value??""):settlement.receivedCents?(settlement.receivedCents/100).toFixed(2).replace(".",","):"";
  const hasCash=payments.some(p=>p.method==="cash");
  function setReceived(value:string){setPayments(current=>[...current.filter(p=>p.method!=="cash"),{method:"cash",value}])}
  const filtered=data?.items.filter((entry)=>entry.name.toLowerCase().includes(search.toLowerCase()))??[];
