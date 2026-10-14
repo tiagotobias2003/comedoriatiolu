@@ -12,24 +12,10 @@ export const ensureCurrentUserProfile = createServerFn({ method: "POST" })
         ? metadataName
         : emailName ?? "Equipe Tio Lú";
 
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .upsert({ id: userId, display_name: displayName }, { onConflict: "id" });
-    if (profileError) throw profileError;
-
-    const { data: currentRole } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (!currentRole) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error: roleError } = await supabaseAdmin
-        .from("user_roles")
-        .insert({ user_id: userId, role: "operador" });
-      if (roleError && roleError.code !== "23505") throw roleError;
-    }
-
-    return { displayName, role: currentRole?.role ?? "operador" };
+    const { data: existing, error: readError } = await supabase.from("profiles").select("display_name").eq("id",userId).maybeSingle();
+    if(readError) throw new Error("Não foi possível consultar seu perfil.");
+    if(!existing){const {error}=await supabase.from("profiles").insert({id:userId,display_name:displayName});if(error&&error.code!=="23505")throw new Error("Não foi possível criar seu perfil.");}
+    const {data:access,error}=await supabase.from("employee_access").select("role,status,unit_id").eq("user_id",userId).maybeSingle();
+    if(error)throw new Error("Não foi possível consultar seu acesso.");
+    return {displayName:existing?.display_name??displayName,role:access?.role??null,status:access?.status??null,unitId:access?.unit_id??null};
   });

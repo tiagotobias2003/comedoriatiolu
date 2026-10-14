@@ -4,14 +4,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 import { activeKitchenStatuses, canAdvanceKitchenOrder, sortKitchenOrders } from "@/lib/kitchen-rules";
 
+import { employeeAccess } from "@/lib/access";
+
 const paymentMethod=z.enum(["pix","cash","debit_card","credit_card","digital_wallet"]);
 const saleItem=z.object({menuItemId:z.string().uuid(),quantity:z.number().int().min(1).max(20),selectionIds:z.array(z.string().uuid()).max(100),extras:z.array(z.object({id:z.string().uuid(),quantity:z.number().int().min(1).max(5)})).max(20),notes:z.string().trim().max(240).default("")});
 const kitchenStatus=z.enum(["received","confirmed","preparing","ready","out_for_delivery","completed","cancelled"]);
 
 async function requireStaff(context:{supabase:any;userId:string}){
-  const roles=await Promise.all(["admin","gerente","operador"].map((role)=>context.supabase.rpc("has_role",{_user_id:context.userId,_role:role})));
-  if(!roles.some(({data})=>data))throw new Error("Seu acesso ainda não possui uma função na equipe.");
-  return {isManager:Boolean(roles[0].data||roles[1].data)};
+  const access=await employeeAccess(context,'counter');
+  return {isManager:access.role==='admin'||access.role==='gerente',unitId:access.unit_id,isAdmin:access.role==='admin'};
 }
 
 export const getPosData=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
@@ -27,11 +28,11 @@ export const getPosData=createServerFn({method:"GET"}).middleware([requireSupaba
   const session=sessionResult.data;
   let movements:any[]=[];let payments:any[]=[];
   if(session){const [movementResult,paymentResult]=await Promise.all([context.supabase.from("cash_movements").select("*").eq("cash_session_id",session.id).order("created_at",{ascending:false}),context.supabase.from("order_payments").select("*").eq("cash_session_id",session.id)]);if(movementResult.error||paymentResult.error)throw new Error("Não foi possível conferir o caixa.");movements=movementResult.data??[];payments=paymentResult.data??[]}
-  return {items:items.data??[],options:options.data??[],extras:extras.data??[],session,movements,payments,orders:todayOrders.data??[],isManager:access.isManager};
+  return {items:items.data??[],options:options.data??[],extras:extras.data??[],session,movements,payments,orders:todayOrders.data??[],isManager:access.isManager,isAdmin:access.isAdmin};
 });
 
 export const getKitchenOrders=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
-  await requireStaff(context);
+  await employeeAccess(context,'orders');
   const {data,error}=await context.supabase.from("orders")
     .select("id,order_number,customer_name,fulfillment_type,order_source,status,notes,created_at,order_items(id,item_name,quantity,selections,notes)")
     .in("status",[...activeKitchenStatuses])
@@ -53,7 +54,7 @@ export const getKitchenOrders=createServerFn({method:"GET"}).middleware([require
 });
 
 export const updateKitchenOrderStatus=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({id:z.string().uuid(),status:kitchenStatus}).parse(input)).handler(async({data,context})=>{
-  await requireStaff(context);
+  await employeeAccess(context,'orders');
   const {data:order,error:readError}=await context.supabase.from("orders").select("id,status,fulfillment_type").eq("id",data.id).maybeSingle();
   if(readError||!order)throw new Error("Pedido não encontrado.");
   if(!canAdvanceKitchenOrder(order.status,data.status,order.fulfillment_type))throw new Error("Este pedido já foi atualizado. Recarregue a fila.");
@@ -63,22 +64,22 @@ export const updateKitchenOrderStatus=createServerFn({method:"POST"}).middleware
 });
 
 export const openCashSession=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({openingCents:z.number().int().min(0).max(100000000)}).parse(input)).handler(async({data,context})=>{
-  await requireStaff(context);const {data:existing}=await context.supabase.from("cash_sessions").select("id").eq("operator_id",context.userId).eq("status","open").maybeSingle();if(existing)throw new Error("Você já possui um caixa aberto.");
-  const {error}=await context.supabase.from("cash_sessions").insert({operator_id:context.userId,opening_cents:data.openingCents});if(error)throw new Error("Não foi possível abrir o caixa.");return {ok:true};
+  const access=await requireStaff(context);const {data:existing}=await context.supabase.from("cash_sessions").select("id").eq("operator_id",context.userId).eq("status","open").maybeSingle();if(existing)throw new Error("Você já possui um caixa aberto.");
+  const {error}=await context.supabase.from("cash_sessions").insert({operator_id:context.userId,opening_cents:data.openingCents,unit_id:access.unitId});if(error)throw new Error("Não foi possível abrir o caixa.");return {ok:true};
 });
 
 export const addCashMovement=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({sessionId:z.string().uuid(),type:z.enum(["supply","withdrawal"]),amountCents:z.number().int().positive(),reason:z.string().trim().min(2).max(200)}).parse(input)).handler(async({data,context})=>{
-  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Caixa aberto não encontrado.");
+  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id,unit_id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Caixa aberto não encontrado.");
   const {error}=await context.supabase.from("cash_movements").insert({cash_session_id:data.sessionId,operator_id:context.userId,movement_type:data.type,amount_cents:data.amountCents,reason:data.reason});if(error)throw new Error("Não foi possível registrar a movimentação.");return {ok:true};
 });
 
 export const closeCashSession=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({sessionId:z.string().uuid(),countedCents:z.number().int().min(0),notes:z.string().trim().max(400)}).parse(input)).handler(async({data,context})=>{
-  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Caixa aberto não encontrado.");
+  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id,unit_id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Caixa aberto não encontrado.");
   const {error}=await context.supabase.from("cash_sessions").update({status:"closed",closing_counted_cents:data.countedCents,closing_notes:data.notes,closed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",data.sessionId);if(error)throw new Error("Não foi possível fechar o caixa.");return {ok:true};
 });
 
 export const createCounterSale=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({sessionId:z.string().uuid(),customerName:z.string().trim().max(100),customerPhone:z.string().trim().max(24),notes:z.string().trim().max(400),items:z.array(saleItem).min(1).max(40),payments:z.array(z.object({method:paymentMethod,amountCents:z.number().int().positive()})).min(1).max(5)}).parse(input)).handler(async({data,context})=>{
-  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Abra seu caixa antes de vender.");
+  await requireStaff(context);const {data:session}=await context.supabase.from("cash_sessions").select("id,unit_id").eq("id",data.sessionId).eq("operator_id",context.userId).eq("status","open").maybeSingle();if(!session)throw new Error("Abra seu caixa antes de vender.");
   const itemIds=[...new Set(data.items.map((item)=>item.menuItemId))],optionIds=[...new Set(data.items.flatMap((item)=>item.selectionIds))],extraIds=[...new Set(data.items.flatMap((item)=>item.extras.map((extra)=>extra.id)))];
   const [itemResult,optionResult,extraResult]=await Promise.all([context.supabase.from("menu_items").select("id,slug,name,category,price_cents,available").in("id",itemIds).eq("available",true),optionIds.length?context.supabase.from("menu_options").select("id,name,option_group,price_cents").in("id",optionIds):Promise.resolve({data:[],error:null}),extraIds.length?context.supabase.from("sandwich_extras").select("id,name,price_cents").in("id",extraIds):Promise.resolve({data:[],error:null})]);
   if(itemResult.error||optionResult.error||extraResult.error||(itemResult.data?.length??0)!==itemIds.length)throw new Error("Um item não está mais disponível.");
@@ -86,7 +87,7 @@ export const createCounterSale=createServerFn({method:"POST"}).middleware([requi
   const priced=data.items.map((item)=>{const menu=menuMap.get(item.menuItemId);if(!menu)throw new Error("Item indisponível.");const selected=item.selectionIds.map((id)=>optionMap.get(id));const extras=item.extras.map(({id,quantity})=>({extra:extraMap.get(id),quantity}));if(selected.some((value)=>!value)||extras.some(({extra})=>!extra))throw new Error("Uma opção não está mais disponível.");const free=menu.category==="prato"&&menu.slug==="prato-tradicional";if(free&&!selected.length)throw new Error("Escolha ao menos uma opção para o prato.");if(menu.category!=="sanduiche"&&extras.length)throw new Error("Extras são permitidos apenas nos lanches.");const unit=menu.price_cents+(free?selected.reduce((sum,value)=>sum+(value?.price_cents??0),0):0)+extras.reduce((sum,{extra,quantity})=>sum+(extra?.price_cents??0)*quantity,0);return {...item,menu,unit,selections:[...selected.map((value)=>({id:value?.id,name:value?.name,price_cents:value?.price_cents,type:"choice"})),...extras.map(({extra,quantity})=>({id:extra?.id,name:extra?.name,price_cents:extra?.price_cents,quantity,type:"extra"}))]}});
   const total=priced.reduce((sum,item)=>sum+item.unit*item.quantity,0),paid=data.payments.reduce((sum,payment)=>sum+payment.amountCents,0);if(paid!==total)throw new Error("A soma dos pagamentos deve ser igual ao total da venda.");
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");const mainPayment=data.payments[0];if(!mainPayment)throw new Error("Informe o pagamento.");
-  const {data:order,error:orderError}=await supabaseAdmin.from("orders").insert({customer_name:data.customerName||"Cliente balcão",customer_phone:data.customerPhone,fulfillment_type:"pickup",payment_method:mainPayment.method,notes:data.notes,subtotal_cents:total,delivery_fee_cents:0,total_cents:total,status:"received",order_source:"counter",operator_id:context.userId,cash_session_id:data.sessionId}).select("id,order_number,total_cents").single();if(orderError||!order)throw new Error("Não foi possível registrar a venda.");
+  const {data:order,error:orderError}=await supabaseAdmin.from("orders").insert({customer_name:data.customerName||"Cliente balcão",customer_phone:data.customerPhone,fulfillment_type:"pickup",payment_method:mainPayment.method,notes:data.notes,subtotal_cents:total,delivery_fee_cents:0,total_cents:total,status:"received",order_source:"counter",operator_id:context.userId,cash_session_id:data.sessionId,unit_id:session.unit_id}).select("id,order_number,total_cents").single();if(orderError||!order)throw new Error("Não foi possível registrar a venda.");
   const {error:itemError}=await supabaseAdmin.from("order_items").insert(priced.map((item)=>({order_id:order.id,menu_item_id:item.menu.id,item_name:item.menu.name,quantity:item.quantity,unit_price_cents:item.unit,selections:item.selections as Json,notes:item.notes})));
   const {error:paymentError}=itemError?{error:null}:await supabaseAdmin.from("order_payments").insert(data.payments.map((payment)=>({order_id:order.id,cash_session_id:data.sessionId,payment_method:payment.method,amount_cents:payment.amountCents})));
   if(itemError||paymentError){await supabaseAdmin.from("orders").delete().eq("id",order.id);throw new Error("Não foi possível concluir a venda.");}return {orderNumber:order.order_number,totalCents:order.total_cents};
