@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { employeeAccess } from "@/lib/access";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -15,6 +17,7 @@ const cartItemSchema = z.object({
 });
 
 const createOrderSchema = z.object({
+  unitId: z.string().uuid().nullable().default(null),
   customerName: z.string().trim().min(2).max(100),
   customerPhone: z.string().trim().min(8).max(24),
   fulfillmentType: z.enum(["pickup", "delivery"]),
@@ -64,13 +67,14 @@ async function requireManager(context: { supabase: ReturnType<typeof publicClien
 
 export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () => {
   const client = publicClient();
-  const [items, options, neighborhoods, extras] = await Promise.all([
+  const [items, options, neighborhoods, extras, units] = await Promise.all([
     client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order").eq("available", true).order("display_order"),
     client.from("menu_options").select("id,slug,name,description,image_url,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order").eq("available", true).order("display_order"),
+    client.from("restaurant_units").select("id,name,neighborhood,address,phone").eq("active",true).order("name"),
   ]);
-  const error = items.error ?? options.error ?? neighborhoods.error ?? extras.error;
+  const error = items.error ?? options.error ?? neighborhoods.error ?? extras.error ?? units.error;
   if (error) throw new Error("Não foi possível carregar o cardápio agora.");
   const menuItems = items.data ?? [];
   const extraItems = extras.data ?? [];
@@ -87,6 +91,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
   return {
     items: menuItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
     options: optionItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
+    units:units.data??[],
     neighborhoods: neighborhoods.data ?? [],
     extras: extraItems.map((item) => ({ ...item, image_src: item.image_url ? signedImages.get(item.image_url) ?? null : null })),
   };
@@ -96,6 +101,12 @@ export const createPublicOrder = createServerFn({ method: "POST" })
   .inputValidator((input) => createOrderSchema.parse(input))
   .handler(async ({ data }) => {
     const client = publicClient();
+    const {data:units,error:unitError}=await client.from('restaurant_units').select('id').eq('active',true);
+    if(unitError)throw new Error('Não foi possível consultar as unidades.');
+    if((units?.length && !data.unitId)||(data.unitId && !units?.some(u=>u.id===data.unitId)))throw new Error('Selecione uma unidade disponível.');
+    let customerId:string|null=null;
+    const authorization=getRequestHeader('authorization');
+    if(authorization){const token=authorization.replace(/^Bearer /,'');const {data:user,error}=await client.auth.getUser(token);if(error||!user.user)throw new Error('Entre novamente ou continue sem conta.');customerId=user.user.id;}
     const ids = [...new Set(data.items.map((item) => item.menuItemId))];
     const optionIds = [...new Set(data.items.flatMap((item) => item.selectionIds))];
     const extraIds = [...new Set(data.items.flatMap((item) => item.extras.map((extra) => extra.id)))];
@@ -145,6 +156,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     if (data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
+      unit_id:data.unitId,customer_id:customerId,
       customer_name: data.customerName,
       customer_phone: data.customerPhone,
       fulfillment_type: data.fulfillmentType,
@@ -212,7 +224,7 @@ export const findPublicOrder = createServerFn({ method: "POST" })
 export const getOrderAdminData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await requireManager(context);
+    await employeeAccess(context,"menu");
     const [items, options, extras, neighborhoods, orders] = await Promise.all([
       context.supabase.from("menu_items").select("*").order("display_order"),
       context.supabase.from("menu_options").select("*").order("option_group").order("display_order"),
