@@ -71,6 +71,13 @@
       "when": 1791629643507,
       "tag": "0009_extend_menu_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791970962716,
+      "tag": "0010_restaurant_units_and_approved_access",
+      "breakpoints": true
     }
   ]
 }

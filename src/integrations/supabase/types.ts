@@ -63,6 +63,7 @@ export type Database = {
           opening_cents: number
           operator_id: string
           status: string
+          unit_id: string | null
           updated_at: string
         }
         Insert: {
@@ -75,6 +76,7 @@ export type Database = {
           opening_cents?: number
           operator_id: string
           status?: string
+          unit_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -87,9 +89,18 @@ export type Database = {
           opening_cents?: number
           operator_id?: string
           status?: string
+          unit_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cash_sessions_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_units"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       delivery_neighborhoods: {
         Row: {
@@ -120,6 +131,48 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      employee_access: {
+        Row: {
+          approved_by: string | null
+          role: string
+          status: string
+          unit_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_by?: string | null
+          role?: string
+          status?: string
+          unit_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_by?: string | null
+          role?: string
+          status?: string
+          unit_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_access_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ingredients: {
         Row: {
@@ -348,8 +401,10 @@ export type Database = {
           cash_session_id: string | null
           change_for_cents: number | null
           created_at: string
+          customer_id: string | null
           customer_name: string
           customer_phone: string
+          delivery_driver_id: string | null
           delivery_fee_cents: number
           fulfillment_type: string
           id: string
@@ -364,6 +419,7 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           tracking_token: string
+          unit_id: string | null
           updated_at: string
         }
         Insert: {
@@ -373,8 +429,10 @@ export type Database = {
           cash_session_id?: string | null
           change_for_cents?: number | null
           created_at?: string
+          customer_id?: string | null
           customer_name: string
           customer_phone: string
+          delivery_driver_id?: string | null
           delivery_fee_cents?: number
           fulfillment_type: string
           id?: string
@@ -389,6 +447,7 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           tracking_token?: string
+          unit_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -398,8 +457,10 @@ export type Database = {
           cash_session_id?: string | null
           change_for_cents?: number | null
           created_at?: string
+          customer_id?: string | null
           customer_name?: string
           customer_phone?: string
+          delivery_driver_id?: string | null
           delivery_fee_cents?: number
           fulfillment_type?: string
           id?: string
@@ -414,6 +475,7 @@ export type Database = {
           subtotal_cents?: number
           total_cents?: number
           tracking_token?: string
+          unit_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -431,28 +493,41 @@ export type Database = {
             referencedRelation: "delivery_neighborhoods"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_units"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profiles: {
         Row: {
           avatar_url: string | null
+          contact_address: string
           created_at: string
           display_name: string
           id: string
+          phone: string
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
+          contact_address?: string
           created_at?: string
           display_name?: string
           id: string
+          phone?: string
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
+          contact_address?: string
           created_at?: string
           display_name?: string
           id?: string
+          phone?: string
           updated_at?: string
         }
         Relationships: []
@@ -494,6 +569,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      restaurant_units: {
+        Row: {
+          active: boolean
+          address: string
+          created_at: string
+          id: string
+          name: string
+          neighborhood: string
+          phone: string
+        }
+        Insert: {
+          active?: boolean
+          address?: string
+          created_at?: string
+          id?: string
+          name: string
+          neighborhood: string
+          phone?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string
+          created_at?: string
+          id?: string
+          name?: string
+          neighborhood?: string
+          phone?: string
+        }
+        Relationships: []
       }
       sandwich_extras: {
         Row: {
@@ -611,6 +716,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_unit: { Args: { _unit_id: string }; Returns: boolean }
       deduct_stock_for_order_item: {
         Args: { _order_item_id: string }
         Returns: undefined
@@ -621,6 +727,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      manage_employee_access: {
+        Args: {
+          _role: string
+          _status: string
+          _unit_id: string
+          _user_id: string
+        }
+        Returns: undefined
       }
       record_stock_movement: {
         Args: {
@@ -634,6 +749,10 @@ export type Database = {
       }
       replace_recipe_components: {
         Args: { _components: Json; _target_id: string; _target_type: string }
+        Returns: undefined
+      }
+      request_employee_access: {
+        Args: { _role: string; _unit_id: string }
         Returns: undefined
       }
     }
