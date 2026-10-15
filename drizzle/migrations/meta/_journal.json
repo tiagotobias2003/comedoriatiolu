@@ -78,6 +78,13 @@
       "when": 1791970962716,
       "tag": "0010_restaurant_units_and_approved_access",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792061754462,
+      "tag": "0011_tighten_unit_cash_and_delivery_access",
+      "breakpoints": true
     }
   ]
 }
