@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +22,7 @@ import cuscuzImage from "@/assets/cardapio-mosaico-cuscuz.jpg";
 import macaxeiraImage from "@/assets/cardapio-mosaico-macaxeira.jpg";
 
 type MenuData = {
+  units:Array<{id:string;name:string;neighborhood:string;address:string;phone:string}>;
   items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
   options: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; option_group: string; price_cents: number; available: boolean; display_order: number }>;
   extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number }>;
@@ -33,6 +35,9 @@ type MenuItem = MenuData["items"][number];
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
 export function OrderingMenu({ data }: { data: MenuData }) {
+  const [unitId,setUnitId]=useState("");
+  const [signedIn,setSignedIn]=useState(false);
+  useEffect(()=>{void supabase.auth.getUser().then(({data})=>setSignedIn(Boolean(data.user)));},[]);
   const [sandwichBuilder, setSandwichBuilder] = useState<MenuItem | null>(null);
   const [plateQuantities, setPlateQuantities] = useState<Record<string,number>>({});
   const [plateNotes, setPlateNotes] = useState("");
@@ -77,6 +82,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
     const form = new FormData(event.currentTarget);
     const changeText = String(form.get("changeFor") ?? "").replace(/[^0-9,]/g, "").replace(",", ".");
     orderMutation.mutate({ data: {
+      unitId:unitId||null,
       customerName: String(form.get("customerName") ?? ""), customerPhone: String(form.get("customerPhone") ?? ""),
       fulfillmentType: fulfillment, neighborhoodId: fulfillment === "delivery" ? neighborhoodId : null,
       address: fulfillment === "delivery" ? String(form.get("address") ?? "") : null,
@@ -95,7 +101,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
         <Link to="/" className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-12 rounded-md object-cover sm:size-14"/><span className="hidden font-menu-display text-xl font-bold sm:block">Comedoria do Tio Lú</span></Link>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/acompanhar"><ClipboardList/><span className="hidden sm:inline">Acompanhar pedido</span></Link></Button>
-          <Button asChild variant="ghost" size="sm" className="hidden text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground lg:inline-flex"><Link to="/auth"><LogIn/> Área da equipe</Link></Button>
+          <Button asChild variant="ghost" size="sm" className="hidden text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground lg:inline-flex"><Link to={signedIn?"/dashboard":"/auth"}><LogIn/> {signedIn?"Minha conta":"Entrar / cadastrar"}</Link></Button>
           <Button variant="secondary" size="touch" onClick={() => setCartOpen(true)} className="relative"><ShoppingBasket/> Carrinho <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-primary-foreground">{cartCount}</span></Button>
         </div>
       </div>
@@ -119,6 +125,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 
     <section id="opcoes" className="scroll-mt-20 bg-background px-5 pb-16 pt-14 sm:px-8 lg:pb-24 lg:pt-20">
       <div className="mx-auto max-w-7xl">
+        {data.units.length>0&&<div className="mb-8 max-w-lg"><Label>Unidade do seu pedido</Label><Select value={unitId} onValueChange={setUnitId}><SelectTrigger className="mt-2" aria-label="Unidade do pedido"><SelectValue placeholder="Escolha sua unidade"/></SelectTrigger><SelectContent className="menu-theme">{data.units.map(u=><SelectItem key={u.id} value={u.id}>{u.name} · {u.neighborhood}</SelectItem>)}</SelectContent></Select>{unitId&&<p className="mt-2 text-sm text-muted-foreground">{data.units.find(u=>u.id===unitId)?.address}</p>}</div>}
         <div className="flex flex-col gap-4 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between"><SectionTitle step="1" script="Escolha à vontade" title="Monte seu prato" /><p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-right">Escolha quantas porções quiser. Cada opção possui seu próprio valor.</p></div>
         <h3 className="mt-10 font-menu-display text-2xl font-bold">Guarnições</h3>
         <div className="mt-4 grid gap-3 lg:grid-cols-2">{sides.map((option)=><OptionListItem key={option.id} option={option} quantity={plateQuantities[option.id]??0} onAdd={()=>setPlateQuantities((current)=>({...current,[option.id]:(current[option.id]??0)+1}))}/>)}</div>
@@ -142,7 +149,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </section>;
     })}
 
-    <footer className="border-t-4 border-secondary bg-primary px-5 py-8 text-primary-foreground"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="font-menu-display text-xl font-bold">Comedoria do Tio Lú</p><p className="font-menu-body text-lg text-secondary">Sabor · tradição · gente boa</p><Button asChild variant="ghost" size="sm"><Link to="/auth"><LogIn/> Área da equipe</Link></Button></div></footer>
+    <footer className="border-t-4 border-secondary bg-primary px-5 py-8 text-primary-foreground"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="font-menu-display text-xl font-bold">Comedoria do Tio Lú</p><p className="font-menu-body text-lg text-secondary">Sabor · tradição · gente boa</p><Button asChild variant="ghost" size="sm"><Link to={signedIn?"/dashboard":"/auth"}><LogIn/> {signedIn?"Minha conta":"Entrar / cadastrar"}</Link></Button></div></footer>
 
     <Dialog open={Boolean(sandwichBuilder)} onOpenChange={(open)=>!open&&setSandwichBuilder(null)}><DialogContent className="menu-theme max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
       {sandwichBuilder&&<><DialogHeader><DialogTitle className="font-menu-display text-3xl">Complete seu {sandwichBuilder.name}</DialogTitle><DialogDescription>Acrescente acompanhamentos e porções extras, se desejar.</DialogDescription></DialogHeader>
@@ -153,14 +160,14 @@ export function OrderingMenu({ data }: { data: MenuData }) {
     </DialogContent></Dialog>
 
     <Sheet open={cartOpen} onOpenChange={(open) => { setCartOpen(open); if (!open) setCheckout(false); }}><SheetContent className="menu-theme flex w-full flex-col bg-background p-0 sm:max-w-xl"><SheetHeader className="border-b p-6 text-left"><SheetTitle className="font-menu-display text-3xl">Carrinho de compras</SheetTitle><SheetDescription>{cartCount ? `${cartCount} item(ns) no carrinho` : "Seu carrinho está vazio."}</SheetDescription></SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">{plate && <PlateCartSelection options={data.options} quantities={plateQuantities} setQuantities={setPlateQuantities} notes={plateNotes} setNotes={setPlateNotes} />}{cartCount === 0 ? <div className="grid min-h-64 place-items-center text-center text-muted-foreground"><div><ShoppingBasket className="mx-auto mb-3 size-12"/><p>Nenhum item selecionado.</p></div></div> : <div className="space-y-3">{cart.map((item)=><article key={item.key} className="rounded-xl border bg-card p-4"><div className="flex gap-3"><div className="min-w-0 flex-1"><h3 className="font-extrabold">{item.name}</h3>{item.selectionNames.length>0&&<p className="mt-1 text-xs text-muted-foreground">{item.selectionNames.join(" · ")}</p>}<p className="mt-2 font-bold text-primary">{money(item.priceCents*item.quantity)}</p></div><Button variant="ghost" size="icon" aria-label={`Remover ${item.name}`} onClick={()=>setCart((current)=>current.filter((entry)=>entry.key!==item.key))}><Trash2/></Button></div><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Diminuir" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:Math.max(1,entry.quantity-1)}:entry))}><Minus/></Button><span className="w-8 text-center font-extrabold">{item.quantity}</span><Button variant="outline" size="icon" aria-label="Aumentar" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:entry.quantity+1}:entry))}><Plus/></Button></div></article>)}</div>}{checkout && cartCount > 0 && <section className="mt-6 border-t pt-5"><h3 className="mb-5 font-menu-display text-2xl font-bold">Finalizar pedido</h3>      <form onSubmit={submitOrder} className="space-y-5"><div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">{plate && <PlateCartSelection options={data.options} quantities={plateQuantities} setQuantities={setPlateQuantities} notes={plateNotes} setNotes={setPlateNotes} />}{cartCount === 0 ? <div className="grid min-h-64 place-items-center text-center text-muted-foreground"><div><ShoppingBasket className="mx-auto mb-3 size-12"/><p>Nenhum item selecionado.</p></div></div> : <div className="space-y-3">{cart.map((item)=><article key={item.key} className="rounded-xl border bg-card p-4"><div className="flex gap-3"><div className="min-w-0 flex-1"><h3 className="font-extrabold">{item.name}</h3>{item.selectionNames.length>0&&<p className="mt-1 text-xs text-muted-foreground">{item.selectionNames.join(" · ")}</p>}<p className="mt-2 font-bold text-primary">{money(item.priceCents*item.quantity)}</p></div><Button variant="ghost" size="icon" aria-label={`Remover ${item.name}`} onClick={()=>setCart((current)=>current.filter((entry)=>entry.key!==item.key))}><Trash2/></Button></div><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Diminuir" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:Math.max(1,entry.quantity-1)}:entry))}><Minus/></Button><span className="w-8 text-center font-extrabold">{item.quantity}</span><Button variant="outline" size="icon" aria-label="Aumentar" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:entry.quantity+1}:entry))}><Plus/></Button></div></article>)}</div>}{checkout && cartCount > 0 && <section className="mt-6 border-t pt-5"><h3 className="mb-5 font-menu-display text-2xl font-bold">Finalizar pedido</h3>      <form onSubmit={submitOrder} className="space-y-5">{data.units.length>0&&<div><Label>Unidade</Label><Select value={unitId} onValueChange={setUnitId}><SelectTrigger aria-label="Unidade na finalização"><SelectValue placeholder="Escolha sua unidade"/></SelectTrigger><SelectContent className="menu-theme">{data.units.map(u=><SelectItem key={u.id} value={u.id}>{u.name} · {u.neighborhood}</SelectItem>)}</SelectContent></Select></div>}<div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" name="customerName" required/><Field label="WhatsApp" name="customerPhone" type="tel" required/></div>
         {fulfillment==="delivery"&&<><div><Label>Bairro</Label><Select value={neighborhoodId} onValueChange={setNeighborhoodId}><SelectTrigger className="mt-2 h-11"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger><SelectContent className="menu-theme">{data.neighborhoods.map((item)=><SelectItem key={item.id} value={item.id}>{item.name} · {money(item.fee_cents)}</SelectItem>)}</SelectContent></Select></div><div className="grid grid-cols-[1fr_100px] gap-3"><Field label="Endereço" name="address" required/><Field label="Número" name="addressNumber" required/></div><Field label="Complemento" name="addressComplement"/></>}
         <div><Label>Pagamento</Label><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{[["pix","Pix"],["cash","Dinheiro"],["debit_card","Débito"],["credit_card","Crédito"],["digital_wallet","Carteira digital"]].map(([id,label])=><Choice key={id} active={payment===id} onClick={()=>setPayment(id ?? "pix")}>{label}</Choice>)}</div></div>
         {payment==="cash"&&<Field label="Troco para" name="changeFor" placeholder="Ex.: 100,00"/>}<div><Label htmlFor="order-notes">Observações do pedido</Label><Textarea id="order-notes" name="orderNotes" className="mt-2" maxLength={400}/></div>
         {orderMutation.error&&<p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-bold text-destructive">{orderMutation.error.message}</p>}
         <div className="rounded-xl bg-muted p-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Entrega</span><strong>{money(deliveryFee)}</strong></div><div className="mt-3 flex justify-between border-t pt-3 text-lg"><strong>Total</strong><strong>{money(subtotal+deliveryFee)}</strong></div></div>
-        <Button type="submit" variant="pos" size="touch" className="w-full" disabled={orderMutation.isPending || (fulfillment==="delivery"&&!neighborhoodId)}>{orderMutation.isPending?"Enviando...":"Confirmar pedido"}</Button>
+        <Button type="submit" variant="pos" size="touch" className="w-full" disabled={orderMutation.isPending || (data.units.length>0&&!unitId) || (fulfillment==="delivery"&&!neighborhoodId)}>{orderMutation.isPending?"Enviando...":"Confirmar pedido"}</Button>
       </form>
 </section>}</div>
       {cartCount>0&&<div className="border-t bg-card p-5"><div className="mb-4 flex justify-between text-lg font-extrabold"><span>Subtotal</span><span>{money(subtotal)}</span></div>{!checkout && <Button variant="pos" size="touch" className="w-full" onClick={()=>setCheckout(true)}>Finalizar pedido <ChevronRight/></Button>}</div>}
