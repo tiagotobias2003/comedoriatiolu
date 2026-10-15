@@ -20,11 +20,11 @@ export const saveRestaurantUnit=createServerFn({method:'POST'}).middleware([requ
 });
 export const saveEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({userId:z.string().uuid(),role:z.enum(['admin','gerente','caixa','entregador']),status:z.enum(['pending','approved','blocked']),unitId:z.string().uuid().nullable()}).parse(input)).handler(async({context,data})=>{
  await employeeAccess(context,'administration');
- const {error}=await context.supabase.rpc('manage_employee_access',{_user_id:data.userId,_role:data.role,_status:data.status,_unit_id:data.unitId??undefined});
+ const {error}=await context.supabase.rpc('manage_employee_access',{_user_id:data.userId,_role:data.role,_status:data.status,_unit_id:data.unitId as string});
  if(error)throw new Error('Não foi possível liberar o perfil. Escolha uma unidade e feche o caixa do colaborador antes de alterar seu acesso.');return {ok:true};
 });
 export const requestEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({role:z.enum(['gerente','caixa','entregador']),unitId:z.string().uuid().nullable()}).parse(input)).handler(async({context,data})=>{
- const {error}=await context.supabase.rpc('request_employee_access',{_role:data.role,_unit_id:data.unitId??undefined});if(error)throw new Error('Não foi possível enviar a solicitação.');return {ok:true};
+ const {error}=await context.supabase.rpc('request_employee_access',{_role:data.role,_unit_id:data.unitId as string});if(error)throw new Error('Não foi possível enviar a solicitação.');return {ok:true};
 });
 export const getMyAccount=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  const [profile,orders,units]=await Promise.all([context.supabase.from('profiles').select('*').eq('id',context.userId).single(),context.supabase.from('orders').select('id,order_number,total_cents,status,created_at,tracking_token,unit_id,order_items(item_name,quantity)').eq('customer_id',context.userId).order('created_at',{ascending:false}).limit(100),context.supabase.from('restaurant_units').select('id,name,neighborhood').eq('active',true).order('name')]);

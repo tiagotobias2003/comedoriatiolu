@@ -6,6 +6,9 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureCurrentUserProfile } from "@/lib/profile.functions";
+import { CustomerAccount } from "@/components/menu/customer-account";
+import { DeliveryPanel } from "@/components/admin/delivery-panel";
+import { accessTabs } from "@/lib/access-rules";
 import { PosDashboard } from "@/components/admin/pos-dashboard";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 
@@ -26,5 +29,5 @@ function DashboardPage(){
   useEffect(()=>{void profile.refetch()},[]);
   const logout=useMutation({mutationFn:async()=>{await queryClient.cancelQueries();queryClient.clear();const {error}=await supabase.auth.signOut();if(error)throw error;},onSuccess:()=>navigate({to:"/auth",replace:true})});
   const firstName=profile.data?.displayName?.split(" ")[0]??"Equipe";
-  return <main className="app-backdrop min-h-screen p-3 sm:p-5"><div className="mx-auto max-w-7xl"><header className="glass-panel flex items-center justify-between gap-3 rounded-lg px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-12 rounded-lg object-cover"/><div><p className="text-lg font-bold leading-none">Comedoria do Tio Lú</p><p className="mt-1 text-xs font-semibold text-muted-foreground">PDV · Caixa · Pedidos</p></div></div><div className="flex items-center gap-3"><span className="hidden text-sm font-bold sm:block">Olá, {firstName}</span><Button size="icon" variant="ghost" aria-label="Sair" onClick={()=>logout.mutate()}><LogOut/></Button></div></header><PosDashboard/></div></main>;
+  return <main className="app-backdrop min-h-screen p-3 sm:p-5"><div className="mx-auto max-w-7xl"><header className="glass-panel flex items-center justify-between gap-3 rounded-lg px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><img src={logoAsset.url} alt="Comedoria do Tio Lú" className="size-12 rounded-lg object-cover"/><div><p className="text-lg font-bold leading-none">Comedoria do Tio Lú</p><p className="mt-1 text-xs font-semibold text-muted-foreground">PDV · Caixa · Pedidos</p></div></div><div className="flex items-center gap-3"><span className="hidden text-sm font-bold sm:block">Olá, {firstName}</span><Button size="icon" variant="ghost" aria-label="Sair" onClick={()=>logout.mutate()}><LogOut/></Button></div></header>{profile.isPending?<p className="py-8">Carregando seu acesso...</p>:profile.error?<p className="py-8 text-destructive">{profile.error.message}</p>:profile.data?.role==="entregador"&&profile.data.status==="approved"?<DeliveryPanel/>:accessTabs(profile.data?.role??null,profile.data?.status??null).length?<PosDashboard role={profile.data?.role??null}/>:<CustomerAccount status={profile.data?.status??null}/>}</div></main>;
 }
