@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
+import { personContactSchema } from './person-contact';
 const unitSchema=z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(100),neighborhood:z.string().trim().min(2).max(100),address:z.string().trim().max(240),phone:z.string().trim().max(24),active:z.boolean()});
 export const getAdministration=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  await employeeAccess(context,'administration');
@@ -17,6 +18,13 @@ export const saveRestaurantUnit=createServerFn({method:'POST'}).middleware([requ
  const {id,...values}=data;
  const result=id?await supabaseAdmin.from('restaurant_units').update(values).eq('id',id).select('id').single():await supabaseAdmin.from('restaurant_units').insert(values).select('id').single();
  if(result.error)throw new Error('Não foi possível salvar a unidade.');return {ok:true};
+});
+export const savePersonContact=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>personContactSchema.parse(input)).handler(async({context,data})=>{
+  await employeeAccess(context,'administration');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:person,error}=await supabaseAdmin.from('profiles').update({display_name:data.name,phone:data.phone,contact_address:data.address}).eq('id',data.userId).select('id').maybeSingle();
+  if(error||!person)throw new Error('Não foi possível salvar os dados desta pessoa.');
+  return {ok:true};
 });
 export const saveEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({userId:z.string().uuid(),role:z.enum(['admin','gerente','caixa','entregador']),status:z.enum(['pending','approved','blocked']),unitId:z.string().uuid().nullable()}).parse(input)).handler(async({context,data})=>{
  await employeeAccess(context,'administration');
