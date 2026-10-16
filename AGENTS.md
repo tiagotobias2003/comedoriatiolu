@@ -24,3 +24,5 @@
 - POS cash-change calculations apply only the net cash due to existing server-validated split payments, keeping returned change out of cash revenue.
 - POS payment inputs represent received amounts; a shared settlement helper normalizes cash to the net due, and an operator review dialog gates submission to prevent premature checkout.
 - Dashboard and kitchen reuse one kitchen-indicator component and query to keep preparation metrics consistent.
+
+- Employee permissions derive exclusively from approved employee_access rows; server handlers authorize the required operation before privileged work. Contact edits use a strict contact-only schema, separate from access management, to prevent permission changes.
