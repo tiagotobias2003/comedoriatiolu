@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Edição de dados de colaboradores e clientes dentro da Administração
+- [x] Edição de dados de colaboradores e clientes dentro da Administração — validada com conta de administrador
 - [ ] Administração exclusiva: unidades por bairro, aprovação e perfis de colaboradores
 - [ ] Seleção de unidade pelo cliente, conta opcional com contato e histórico
 - [ ] Acessos por função e lista de entregas protegida
