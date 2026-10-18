@@ -124,6 +124,12 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </div>
     </section>
 
+    {highlights.length>0&&<section id="destaques" className="bg-card px-5 py-14 sm:px-8 lg:py-20">
+      <div className="mx-auto max-w-7xl"><SectionTitle step="★" script="Para aproveitar" title="Combos e destaques" />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{highlights.map((item) => <ProductCard key={item.id} item={item} onAdd={() => item.category==="sanduiche"?openSandwichBuilder(item):addItem(item)} action="Adicionar" />)}</div>
+      </div>
+    </section>}
+
     <section id="opcoes" className="scroll-mt-20 bg-background px-5 pb-16 pt-14 sm:px-8 lg:pb-24 lg:pt-20">
       <div className="mx-auto max-w-7xl">
         {data.units.length>0&&<div className="mb-8 max-w-lg"><Label>Unidade do seu pedido</Label><Select value={unitId} onValueChange={setUnitId}><SelectTrigger className="mt-2" aria-label="Unidade do pedido"><SelectValue placeholder="Escolha sua unidade"/></SelectTrigger><SelectContent className="menu-theme">{data.units.map(u=><SelectItem key={u.id} value={u.id}>{u.name} · {u.neighborhood}</SelectItem>)}</SelectContent></Select>{unitId&&<p className="mt-2 text-sm text-muted-foreground">{data.units.find(u=>u.id===unitId)?.address}</p>}</div>}
