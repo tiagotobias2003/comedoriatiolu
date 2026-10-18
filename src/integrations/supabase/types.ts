@@ -217,6 +217,7 @@ export type Database = {
           created_at: string
           description: string
           display_order: number
+          featured: boolean
           id: string
           image_url: string | null
           included_sides: number
@@ -232,6 +233,7 @@ export type Database = {
           created_at?: string
           description?: string
           display_order?: number
+          featured?: boolean
           id?: string
           image_url?: string | null
           included_sides?: number
@@ -247,6 +249,7 @@ export type Database = {
           created_at?: string
           description?: string
           display_order?: number
+          featured?: boolean
           id?: string
           image_url?: string | null
           included_sides?: number
