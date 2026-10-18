@@ -90,7 +90,7 @@ function MenuEditableRow({item,saving,onSavePrice,onSaveContent}:{item:AdminMenu
   async function removeImage(){
     setMessage("");
     try{
-      await onSaveContent(name,description,null,item.category==="prato"?undefined:category as ProductCategory);
+      await onSaveContent(name,description,null,item.category==="prato"?undefined:category as ProductCategory,featured);
       if(imagePath)await supabase.storage.from("menu-items").remove([imagePath]);
       if(preview?.startsWith("blob:"))URL.revokeObjectURL(preview);
       setImagePath(null);setPreview(null);setFile(null);setMessage("Foto removida.");
