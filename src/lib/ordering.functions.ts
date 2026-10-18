@@ -68,7 +68,7 @@ async function requireManager(context: { supabase: ReturnType<typeof publicClien
 export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () => {
   const client = publicClient();
   const [items, options, neighborhoods, extras, units] = await Promise.all([
-    client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order").eq("available", true).order("display_order"),
+    client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order,featured").eq("available", true).order("display_order"),
     client.from("menu_options").select("id,slug,name,description,image_url,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order").eq("available", true).order("display_order"),
@@ -262,6 +262,7 @@ export const createMenuItem = createServerFn({ method: "POST" })
     description: z.string().trim().max(500), imagePath: z.string().trim().max(500).nullable(),
     category: productCategorySchema, priceCents: z.number().int().min(0),
     available: z.boolean(), displayOrder: z.number().int().min(0).max(999),
+    featured: z.boolean().default(false),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -271,7 +272,7 @@ export const createMenuItem = createServerFn({ method: "POST" })
       id: data.id, slug: `${slugBase}-${data.id.slice(0, 8)}`, name: data.name,
       description: data.description, image_url: data.imagePath, category: data.category,
       price_cents: data.priceCents, available: data.available, display_order: data.displayOrder,
-      included_sides: 0, protein_group: "none",
+      featured: data.featured, included_sides: 0, protein_group: "none",
     });
     if (error) throw new Error("Não foi possível cadastrar o item.");
     return { ok: true };
@@ -295,6 +296,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
     description: z.string().trim().max(500),
     imagePath: z.string().trim().max(500).nullable(),
     category: productCategorySchema.optional(),
+    featured: z.boolean().optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -304,6 +306,7 @@ export const updateMenuContent = createServerFn({ method: "POST" })
       description: data.description,
       image_url: data.imagePath,
       ...(data.category ? { category: data.category } : {}),
+      ...(data.featured !== undefined ? { featured: data.featured } : {}),
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível salvar a foto e a descrição.");
