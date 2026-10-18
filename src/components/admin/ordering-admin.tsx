@@ -39,12 +39,13 @@ export function OrderingAdmin(){
 
 type AdminMenuItem = {
   id:string; name:string; description:string; image_url:string|null; image_src:string|null;
-  price_cents:number; available:boolean; category:string;
+  price_cents:number; available:boolean; category:string; featured:boolean;
 };
 
-function MenuEditableRow({item,saving,onSavePrice,onSaveContent}:{item:AdminMenuItem;saving:boolean;onSavePrice:(cents:number,available:boolean)=>Promise<unknown>;onSaveContent:(name:string,description:string,imagePath:string|null,category?:ProductCategory)=>Promise<unknown>}){
+function MenuEditableRow({item,saving,onSavePrice,onSaveContent}:{item:AdminMenuItem;saving:boolean;onSavePrice:(cents:number,available:boolean)=>Promise<unknown>;onSaveContent:(name:string,description:string,imagePath:string|null,category:ProductCategory|undefined,featured:boolean)=>Promise<unknown>}){
   const [value,setValue]=useState((item.price_cents/100).toFixed(2).replace(".",","));
   const [enabled,setEnabled]=useState(item.available);
+  const [featured,setFeatured]=useState(item.featured);
   const [category,setCategory]=useState(item.category);
   const [description,setDescription]=useState(item.description);
   const [name,setName]=useState(item.name);
