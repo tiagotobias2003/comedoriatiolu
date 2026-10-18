@@ -23,7 +23,7 @@ import macaxeiraImage from "@/assets/cardapio-mosaico-macaxeira.jpg";
 
 type MenuData = {
   units:Array<{id:string;name:string;neighborhood:string;address:string;phone:string}>;
-  items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number }>;
+  items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number; featured: boolean }>;
   options: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; option_group: string; price_cents: number; available: boolean; display_order: number }>;
   extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number }>;
   neighborhoods: Array<{ id: string; name: string; fee_cents: number; available: boolean; display_order: number }>;
@@ -57,6 +57,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const plate = data.items.find((item) => item.category === "prato");
   const proteins = data.options.filter((option) => option.option_group === "regular_protein" || option.option_group === "special_protein");
   const sandwiches = data.items.filter((item) => item.category === "sanduiche");
+  const highlights = data.items.filter((item) => item.category === "combo" || item.featured);
   const plateSelection = plateCartSelection(data.options, plateQuantities);
   const plateTotal = plate && plateSelection.count ? plate.price_cents + plateSelection.totalCents : 0;
   const subtotal = cart.reduce((sum, item) => sum + item.priceCents * item.quantity, 0) + plateTotal;
