@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { productCategorySchema } from "@/lib/menu-categories";
+import { extraFitsCategory, extraTargets } from "@/lib/extra-rules";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -113,7 +114,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     const [{ data: menuItems, error: itemError }, { data: options, error: optionError }, { data: extras, error: extrasError }] = await Promise.all([
       client.from("menu_items").select("id,slug,name,category,price_cents,included_sides,protein_group,available").in("id", ids).eq("available", true),
       optionIds.length ? client.from("menu_options").select("id,name,option_group,price_cents,available").in("id", optionIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
-      extraIds.length ? client.from("sandwich_extras").select("id,name,price_cents,available").in("id", extraIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
+      extraIds.length ? client.from("sandwich_extras").select("id,name,price_cents,available,applies_to").in("id", extraIds).eq("available", true) : Promise.resolve({ data: [], error: null }),
     ]);
     if (itemError || optionError || extrasError || !menuItems || menuItems.length !== ids.length) throw new Error("Um item do carrinho não está mais disponível.");
     const optionMap = new Map((options ?? []).map((option) => [option.id, option]));
@@ -133,7 +134,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       const proteins = selected.filter((option) => option?.option_group === `${menuItem.protein_group}_protein`);
       if (!isFreeBuild && menuItem.included_sides > 0 && (sides.length !== menuItem.included_sides || proteins.length !== 1 || selected.length !== sides.length + 1)) throw new Error(`Confira a montagem do ${menuItem.name}.`);
       if (!isFreeBuild && menuItem.included_sides === 0 && selected.length > 0) throw new Error("Este item não aceita essas opções.");
-      if (menuItem.category !== "sanduiche" && selectedExtras.length > 0) throw new Error("Extras são permitidos apenas nos lanches.");
+      if (selectedExtras.some(({ extra }) => !extra || !extraFitsCategory(extra.applies_to, menuItem.category))) throw new Error("Este extra não é permitido neste item.");
       const extrasTotal = selectedExtras.reduce((sum, { extra, quantity }) => sum + (extra?.price_cents ?? 0) * quantity, 0);
       return {
         ...item,
@@ -372,6 +373,7 @@ export const updateSandwichExtra = createServerFn({ method: "POST" })
     imagePath: z.string().trim().max(500).nullable(),
     priceCents: z.number().int().min(0),
     available: z.boolean(),
+    appliesTo: z.enum(extraTargets),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -382,6 +384,7 @@ export const updateSandwichExtra = createServerFn({ method: "POST" })
       image_url: data.imagePath,
       price_cents: data.priceCents,
       available: data.available,
+      applies_to: data.appliesTo,
       updated_at: new Date().toISOString(),
     }).eq("id", data.id);
     if (error) throw new Error("Não foi possível alterar o extra.");
@@ -398,6 +401,7 @@ export const createSandwichExtra = createServerFn({ method: "POST" })
     priceCents: z.number().int().min(0),
     available: z.boolean(),
     displayOrder: z.number().int().min(0).max(999),
+    appliesTo: z.enum(extraTargets),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
@@ -412,6 +416,7 @@ export const createSandwichExtra = createServerFn({ method: "POST" })
       price_cents: data.priceCents,
       available: data.available,
       display_order: data.displayOrder,
+      applies_to: data.appliesTo,
     });
     if (error) throw new Error("Não foi possível cadastrar o extra.");
     return { ok: true };

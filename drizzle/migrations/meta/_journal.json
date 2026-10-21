@@ -99,6 +99,13 @@
       "when": 1792362280406,
       "tag": "0013_combos_e_destaques",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792581118563,
+      "tag": "0014_extras_aplicam_em_bebidas",
+      "breakpoints": true
     }
   ]
 }
