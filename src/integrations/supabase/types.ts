@@ -605,6 +605,7 @@ export type Database = {
       }
       sandwich_extras: {
         Row: {
+          applies_to: string
           available: boolean
           created_at: string
           description: string
@@ -617,6 +618,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          applies_to?: string
           available?: boolean
           created_at?: string
           description?: string
@@ -629,6 +631,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          applies_to?: string
           available?: boolean
           created_at?: string
           description?: string
