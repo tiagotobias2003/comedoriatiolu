@@ -1,3 +1,4 @@
+import { ReviewInvite } from "@/components/menu/review-invite";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -77,6 +78,7 @@ export function OrderLookup() {
         </div>
         {message && <p role="alert" className="mt-3 rounded-md bg-destructive/10 p-3 text-sm font-bold text-destructive">{message}</p>}
       </section>
+      <ReviewInvite/>
     </main>
   </TrackingShell>;
 }
@@ -116,6 +118,7 @@ export function OrderTracking({ token }: { token: string }) {
         <div className="rounded-md border bg-card p-5"><h2 className="font-menu-display text-2xl font-bold">Resumo</h2><div className="mt-4 divide-y">{order.items.map((item) => <div key={item.id} className="flex justify-between gap-3 py-3"><span><strong>{item.quantity}× {item.name}</strong>{item.details.length > 0 && <small className="mt-1 block text-muted-foreground">{item.details.join(" · ")}</small>}</span><strong>{money(item.unitPriceCents * item.quantity)}</strong></div>)}</div></div>
         <aside className="rounded-md border bg-primary p-5 text-primary-foreground"><div className="flex items-center gap-3">{order.fulfillmentType === "delivery" ? <Truck className="size-7 text-secondary"/> : <Store className="size-7 text-secondary"/>}<div><small className="font-bold uppercase text-primary-foreground/65">Recebimento</small><strong className="block">{order.fulfillmentType === "delivery" ? "Delivery" : "Retirada no balcão"}</strong></div></div><div className="mt-5 flex items-center gap-2 border-t border-primary-foreground/15 pt-4 text-sm text-primary-foreground/70"><Clock3 className="size-4"/>Atualizado às {new Date(query.dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</div><Button variant="secondary" size="sm" className="mt-4 w-full" onClick={() => query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching ? "animate-spin" : ""}/>Atualizar agora</Button></aside>
       </section>
+      <ReviewInvite/>
     </main>
   </TrackingShell>;
 }
