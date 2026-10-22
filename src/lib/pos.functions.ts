@@ -93,3 +93,19 @@ export const createCounterSale=createServerFn({method:"POST"}).middleware([requi
   const {error:paymentError}=itemError?{error:null}:await supabaseAdmin.from("order_payments").insert(data.payments.map((payment)=>({order_id:order.id,cash_session_id:data.sessionId,payment_method:payment.method,amount_cents:payment.amountCents})));
   if(itemError||paymentError){await supabaseAdmin.from("orders").delete().eq("id",order.id);throw new Error("Não foi possível concluir a venda.");}return {orderNumber:order.order_number,totalCents:order.total_cents};
 });
+
+export const getOrdersForApproval=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+  await employeeAccess(context,'counter');
+  const {data,error}=await context.supabase.from("orders")
+    .select("id,order_number,created_at,customer_name,customer_phone,fulfillment_type,order_source,payment_method,notes,address,address_number,address_complement,subtotal_cents,delivery_fee_cents,total_cents,change_for_cents,status,delivery_neighborhoods(name),order_items(item_name,quantity,unit_price_cents,notes,selections),order_payments(payment_method,amount_cents)")
+    .eq("status","received").order("created_at",{ascending:true}).limit(50);
+  if(error)throw new Error("Não foi possível carregar os pedidos para aprovação.");
+  return (data??[]).map(({delivery_neighborhoods,order_items,order_payments,...order}:any)=>({...order,neighborhood:delivery_neighborhoods?.name??null,items:order_items??[],payments:order_payments??[]}));
+});
+
+export const approveOrder=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({id:z.string().uuid()}).parse(input)).handler(async({data,context})=>{
+  await employeeAccess(context,'counter');
+  const {data:updated,error}=await context.supabase.from("orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",data.id).eq("status","received").select("id").maybeSingle();
+  if(error||!updated)throw new Error("Este pedido já foi aprovado ou mudou. Recarregue a lista.");
+  return {ok:true};
+});
