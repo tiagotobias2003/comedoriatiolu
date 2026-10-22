@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createPublicOrder } from "@/lib/ordering.functions";
 import { PlateCartSelection } from "@/components/menu/plate-cart-selection";
 import { additionalMenuCategories, plateCartSelection } from "@/lib/menu-categories";
+import { ReviewInvite } from "@/components/menu/review-invite";
 import { saveTrackedOrder } from "@/components/menu/order-tracking";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 import coverImage from "@/assets/cardapio-capa-regional.jpg";
@@ -177,7 +178,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
         <div className="rounded-xl bg-muted p-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Entrega</span><strong>{money(deliveryFee)}</strong></div><div className="mt-3 flex justify-between border-t pt-3 text-lg"><strong>Total</strong><strong>{money(subtotal+deliveryFee)}</strong></div></div>
         <Button type="submit" variant="pos" size="touch" className="w-full" disabled={orderMutation.isPending || (data.units.length>0&&!unitId) || (fulfillment==="delivery"&&!neighborhoodId)}>{orderMutation.isPending?"Enviando...":"Confirmar pedido"}</Button>
       </form>
-</section>}</div>
+</section>}<div className="p-5"><ReviewInvite compact/></div></div>
       {cartCount>0&&<div className="border-t bg-card p-5"><div className="mb-4 flex justify-between text-lg font-extrabold"><span>Subtotal</span><span>{money(subtotal)}</span></div>{!checkout && <Button variant="pos" size="touch" className="w-full" onClick={()=>setCheckout(true)}>Finalizar pedido <ChevronRight/></Button>}</div>}
     </SheetContent></Sheet>
 
