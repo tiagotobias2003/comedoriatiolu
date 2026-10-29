@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
-import { personContactSchema } from './person-contact';
+import { personContactSchema, newEmployeeSchema } from './person-contact';
 const unitSchema=z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(100),neighborhood:z.string().trim().min(2).max(100),address:z.string().trim().max(240),phone:z.string().trim().max(24),active:z.boolean()});
 export const getAdministration=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  await employeeAccess(context,'administration');
@@ -62,4 +62,15 @@ export const completeDelivery=createServerFn({method:'POST'}).middleware([requir
  const {data:order}=await context.supabase.from('orders').select('id,status').eq('id',data.id).eq('status','out_for_delivery').maybeSingle();if(!order)throw new Error('A entrega deve estar a caminho para ser concluída.');
  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
  const {data:updated,error}=await supabaseAdmin.from('orders').update({status:'completed'}).eq('id',order.id).eq('status','out_for_delivery').select('id').maybeSingle();if(error||!updated)throw new Error('A entrega já foi atualizada.');return {ok:true};
+});
+export const createEmployee=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>newEmployeeSchema.parse(input)).handler(async({context,data})=>{
+  await employeeAccess(context,'administration');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const created=await supabaseAdmin.auth.admin.createUser({email:data.email,password:data.password,email_confirm:true,user_metadata:{display_name:data.name}});
+  if(created.error||!created.data.user)throw new Error(created.error?.message?.includes('already')?'Já existe uma conta com este e-mail. Use "Liberar colaborador" na lista.':'Não foi possível criar a conta do colaborador.');
+  const id=created.data.user.id;
+  const profile=await supabaseAdmin.from('profiles').upsert({id,display_name:data.name,phone:data.phone,contact_address:''});
+  const access=profile.error?profile:await context.supabase.rpc('manage_employee_access',{_user_id:id,_role:data.role,_status:'approved',_unit_id:data.unitId as string});
+  if(access.error){await supabaseAdmin.auth.admin.deleteUser(id);throw new Error('Não foi possível liberar o colaborador. Verifique a unidade escolhida.');}
+  return {ok:true};
 });
