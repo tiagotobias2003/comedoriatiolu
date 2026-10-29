@@ -20,6 +20,8 @@ export type TicketOrder = {
   change_for_cents: number | null;
   items: { item_name: string; quantity: number; unit_price_cents: number; notes: string; selections: unknown }[];
   payments: { payment_method: string; amount_cents: number }[];
+  /** Número provisório (ex.: OFF-3) de venda feita sem internet. */
+  label?: string;
 };
 
 const paymentNames: Record<string, string> = { cash: "Dinheiro", pix: "Pix", debit_card: "Debito", credit_card: "Credito", digital_wallet: "Carteira digital" };
@@ -56,7 +58,7 @@ export function buildTicketLines(order: TicketOrder): string[] {
   const sep = "-".repeat(TICKET_COLUMNS);
   const delivery = order.fulfillment_type === "delivery";
   const out: string[] = [];
-  out.push("COMEDORIA DO TIO LU", `PEDIDO #${String(order.order_number).padStart(4, "0")}`, delivery ? "*** DELIVERY ***" : order.order_source === "counter" ? "*** BALCAO ***" : "*** RETIRADA ***");
+  out.push("COMEDORIA DO TIO LU", order.label ? `PEDIDO ${order.label} OFFLINE` : `PEDIDO #${String(order.order_number).padStart(4, "0")}`, delivery ? "*** DELIVERY ***" : order.order_source === "counter" ? "*** BALCAO ***" : "*** RETIRADA ***");
   out.push(new Date(order.created_at).toLocaleString("pt-BR", { timeZone: "America/Maceio", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), sep);
   out.push(...wrap("Cliente: " + order.customer_name));
   if (order.customer_phone) out.push(...wrap("Tel: " + order.customer_phone));

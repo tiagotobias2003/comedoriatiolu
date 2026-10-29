@@ -8,6 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getKitchenOrders, updateKitchenOrderStatus } from "@/lib/pos.functions";
 import { nextKitchenStatus, kitchenWaitMs, kitchenDeadlineMs } from "@/lib/kitchen-rules";
+import { cachedFetch, isOnline, queueStatusUpdate } from "@/lib/offline-store";
+import { isNetworkFailure } from "@/lib/offline-rules";
+import { useOnline } from "@/components/admin/offline-bar";
 import { KitchenIndicators } from "@/components/admin/kitchen-indicators";
 
 const statusLabels:Record<string,string>={received:"Recebido",confirmed:"Confirmado",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega"};
@@ -35,8 +38,9 @@ function waitLabel(createdAt:string,now:number){
 export function KitchenPanel(){
   const client=useQueryClient();
   const fetchOrders=useServerFn(getKitchenOrders),saveStatus=useServerFn(updateKitchenOrderStatus);
-  const query=useQuery({queryKey:["kitchen-orders"],queryFn:()=>fetchOrders(),refetchInterval:10000});
-  const mutation=useMutation({mutationFn:saveStatus,onSuccess:async()=>{await Promise.all([client.invalidateQueries({queryKey:["kitchen-orders"]}),client.invalidateQueries({queryKey:["pos"]}),client.invalidateQueries({queryKey:["ordering-admin"]})]);}});
+  const query=useQuery({queryKey:["kitchen-orders"],queryFn:()=>cachedFetch("kitchen-orders",()=>fetchOrders()),refetchInterval:10000});
+  const online=useOnline();
+  const mutation=useMutation({mutationFn:async(input:{data:{id:string;status:string}})=>{const offline=async()=>{await queueStatusUpdate(input.data.id,input.data.status);client.setQueryData(["kitchen-orders"],(old:any)=>old?{...old,orders:["completed","cancelled"].includes(input.data.status)?old.orders.filter((o:any)=>o.id!==input.data.id):old.orders.map((o:any)=>o.id===input.data.id?{...o,status:input.data.status}:o)}:old);};if(!isOnline())return offline();try{return await saveStatus(input as any)}catch(error){if(isNetworkFailure(error,isOnline()))return offline();throw error}},onSuccess:async()=>{await Promise.all([client.invalidateQueries({queryKey:["kitchen-orders"]}),client.invalidateQueries({queryKey:["pos"]}),client.invalidateQueries({queryKey:["ordering-admin"]})]);}});
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer)},[]);
   const orders=query.data?.orders??[];
@@ -45,6 +49,7 @@ export function KitchenPanel(){
       <div><p className="text-xs font-bold uppercase text-primary">Fila em ordem de chegada</p><h2 className="flex items-center gap-2 text-2xl font-bold"><ChefHat className="size-6"/>Cozinha</h2></div>
       <div className="flex items-center gap-3"><Badge variant="secondary">{orders.length} em atendimento</Badge><Button variant="outline" size="icon" aria-label="Atualizar fila" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching?"animate-spin":""}/></Button></div>
     </div>
+    {!online&&<p role="status" className="mt-4 rounded-lg border-2 border-destructive bg-destructive/10 p-4 font-bold">Sem internet: use as comandas impressas. Esta fila mostra os últimos pedidos carregados e os andamentos serão enviados quando a internet voltar.</p>}
     <KitchenIndicators/>
     {query.error&&<p className="mt-4 rounded-lg border border-destructive p-4 text-sm font-bold text-destructive">{query.error.message}</p>}
     {mutation.error&&<p role="alert" className="mt-4 text-sm font-bold text-destructive">{mutation.error.message}</p>}

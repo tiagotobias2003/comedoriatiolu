@@ -1,3 +1,4 @@
+import { cachedFetch } from "@/lib/offline-store";
 import {useEffect,useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
@@ -6,7 +7,7 @@ import {kitchenDeadlineMs,kitchenMetrics} from "@/lib/kitchen-rules";
 
 export function KitchenIndicators(){
   const fetchOrders=useServerFn(getKitchenOrders);
-  const query=useQuery({queryKey:["kitchen-orders"],queryFn:()=>fetchOrders(),refetchInterval:10000});
+  const query=useQuery({queryKey:["kitchen-orders"],queryFn:()=>cachedFetch("kitchen-orders",()=>fetchOrders()),refetchInterval:10000});
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer)},[]);
   const metrics=kitchenMetrics(query.data?.orders??[],query.data?.prepared??[],now);

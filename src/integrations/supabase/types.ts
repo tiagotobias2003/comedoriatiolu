@@ -403,6 +403,7 @@ export type Database = {
           address_number: string | null
           cash_session_id: string | null
           change_for_cents: number | null
+          client_sale_id: string | null
           created_at: string
           customer_id: string | null
           customer_name: string
@@ -431,6 +432,7 @@ export type Database = {
           address_number?: string | null
           cash_session_id?: string | null
           change_for_cents?: number | null
+          client_sale_id?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name: string
@@ -459,6 +461,7 @@ export type Database = {
           address_number?: string | null
           cash_session_id?: string | null
           change_for_cents?: number | null
+          client_sale_id?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name?: string

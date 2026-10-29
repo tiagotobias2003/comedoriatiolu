@@ -3,6 +3,7 @@ import {useServerFn} from "@tanstack/react-start";
 import {Check,Printer} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {approveOrder,getOrdersForApproval} from "@/lib/pos.functions";
+import {cachedFetch} from "@/lib/offline-store";
 import {rawbtUrl,ticketChange,type TicketOrder} from "@/lib/thermal-ticket";
 
 const money=(c:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(c/100);
@@ -10,7 +11,7 @@ const print=(order:TicketOrder)=>{window.location.href=rawbtUrl(order);};
 
 export function OrderApproval(){
   const client=useQueryClient(),fetchOrders=useServerFn(getOrdersForApproval),approve=useServerFn(approveOrder);
-  const query=useQuery({queryKey:["approval-orders"],queryFn:()=>fetchOrders(),refetchInterval:15000});
+  const query=useQuery({queryKey:["approval-orders"],queryFn:()=>cachedFetch("approval-orders",()=>fetchOrders()),refetchInterval:15000});
   const mutation=useMutation({mutationFn:async(order:TicketOrder&{id:string})=>{await approve({data:{id:order.id}});print(order);},onSuccess:()=>{client.invalidateQueries({queryKey:["approval-orders"]});client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["pos"]});}});
   const orders=query.data??[];
   return <section className="mt-4 rounded-lg border bg-card p-4">
