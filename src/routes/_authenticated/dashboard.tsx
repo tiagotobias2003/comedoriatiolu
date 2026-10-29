@@ -9,6 +9,7 @@ import { ensureCurrentUserProfile } from "@/lib/profile.functions";
 import { CustomerAccount } from "@/components/menu/customer-account";
 import { DeliveryPanel } from "@/components/admin/delivery-panel";
 import { accessTabs } from "@/lib/access-rules";
+import { cachedFetch } from "@/lib/offline-store";
 import { PosDashboard } from "@/components/admin/pos-dashboard";
 import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
 
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function DashboardPage(){
   const navigate=useNavigate(),queryClient=useQueryClient(),ensureProfile=useServerFn(ensureCurrentUserProfile);
-  const profile=useQuery({queryKey:["current-profile"],queryFn:()=>ensureProfile()});
+  const profile=useQuery({queryKey:["current-profile"],queryFn:()=>cachedFetch("current-profile",()=>ensureProfile())});
   useEffect(()=>{void profile.refetch()},[]);
   const logout=useMutation({mutationFn:async()=>{await queryClient.cancelQueries();queryClient.clear();const {error}=await supabase.auth.signOut();if(error)throw error;},onSuccess:()=>navigate({to:"/auth",replace:true})});
   const firstName=profile.data?.displayName?.split(" ")[0]??"Equipe";
