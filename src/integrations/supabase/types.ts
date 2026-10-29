@@ -737,6 +737,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_public_menu_image: { Args: { _name: string }; Returns: boolean }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
       manage_employee_access: {
         Args: {
           _role: string
