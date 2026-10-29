@@ -113,6 +113,13 @@
       "when": 1793274196416,
       "tag": "0015_vendas_offline",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793274977460,
+      "tag": "0016_restringir_leitura_catalogo",
+      "breakpoints": true
     }
   ]
 }
