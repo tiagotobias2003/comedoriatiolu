@@ -26,3 +26,4 @@
 - Dashboard and kitchen reuse one kitchen-indicator component and query to keep preparation metrics consistent.
 
 - Employee permissions derive exclusively from approved employee_access rows; server handlers authorize the required operation before privileged work. Contact edits use a strict contact-only schema, separate from access management, to prevent permission changes.
+- Offline mode: a guarded vite-plugin-pwa worker (registered only via src/lib/sw-register.ts, never in preview) caches pages/assets; staff data is cached in IndexedDB and offline counter sales/kitchen status changes are queued and synced with a unique orders.client_sale_id so retries never duplicate sales.
