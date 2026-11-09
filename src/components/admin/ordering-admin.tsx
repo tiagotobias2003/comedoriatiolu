@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bike, CheckCircle2, ClipboardList, ImagePlus, Plus, RefreshCw, Save, Settings2, Trash2, Upload, X } from "lucide-react";
+import { Bike, CheckCircle2, ClipboardList, ImagePlus, Plus, RefreshCw, Save, Settings2, Star, Trash2, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
