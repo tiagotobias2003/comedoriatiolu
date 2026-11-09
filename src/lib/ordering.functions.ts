@@ -20,7 +20,7 @@ const cartItemSchema = z.object({
 const createOrderSchema = z.object({
   unitId: z.string().uuid().nullable().default(null),
   customerName: z.string().trim().min(2).max(100),
-  customerPhone: z.string().trim().min(8).max(24),
+  customerPhone: z.string().trim().max(24).refine((v)=>{const d=v.replace(/\D/g,"");return d.length>=10&&d.length<=13;},"Informe um WhatsApp válido com DDD."),
   fulfillmentType: z.enum(["pickup", "delivery"]),
   neighborhoodId: z.string().uuid().nullable(),
   address: z.string().trim().max(180).nullable(),
@@ -173,6 +173,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       total_cents: subtotal + deliveryFee,
     }).select("id,order_number,total_cents,tracking_token").single();
     if (orderError || !order) throw new Error("Não foi possível registrar o pedido.");
+    if (customerId) { const { data: profile } = await supabaseAdmin.from("profiles").select("phone").eq("id", customerId).maybeSingle(); if (profile && !profile.phone?.trim()) await supabaseAdmin.from("profiles").update({ phone: data.customerPhone }).eq("id", customerId); }
     const { error: itemsError } = await supabaseAdmin.from("order_items").insert(pricedItems.map((item) => ({
       order_id: order.id,
       menu_item_id: item.menuItem.id,
