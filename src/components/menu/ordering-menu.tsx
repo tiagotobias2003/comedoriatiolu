@@ -17,7 +17,7 @@ import { PlateCartSelection } from "@/components/menu/plate-cart-selection";
 import { additionalMenuCategories, plateCartSelection } from "@/lib/menu-categories";
 import { ReviewInvite } from "@/components/menu/review-invite";
 import { saveTrackedOrder } from "@/components/menu/order-tracking";
-import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
+import logoAsset from "@/assets/tio-lu-logo.png.asset.json";
 import coverImage from "@/assets/cardapio-capa-regional.jpg";
 import cuscuzImage from "@/assets/cardapio-mosaico-cuscuz.jpg";
 import macaxeiraImage from "@/assets/cardapio-mosaico-macaxeira.jpg";

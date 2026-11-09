@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { findPublicOrder, getPublicOrderTracking } from "@/lib/ordering.functions";
-import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
+import logoAsset from "@/assets/tio-lu-logo.png.asset.json";
 
 const STORAGE_KEY = "tio-lu-recent-orders";
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);

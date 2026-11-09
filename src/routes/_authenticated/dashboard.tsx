@@ -11,7 +11,7 @@ import { DeliveryPanel } from "@/components/admin/delivery-panel";
 import { accessTabs } from "@/lib/access-rules";
 import { cachedFetch } from "@/lib/offline-store";
 import { PosDashboard } from "@/components/admin/pos-dashboard";
-import logoAsset from "@/assets/tio-lu-logo.jpeg.asset.json";
+import logoAsset from "@/assets/tio-lu-logo.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
