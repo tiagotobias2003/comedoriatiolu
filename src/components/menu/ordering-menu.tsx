@@ -152,7 +152,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       const items = data.items.filter((item) => item.category === category.value);
       return <section key={category.value} id={category.value} className={`${index % 2 === 0 ? "bg-card" : "bg-background"} px-5 py-14 sm:px-8 lg:py-20`}>
         <div className="mx-auto max-w-7xl"><SectionTitle step={String(index + 3)} script="Nosso cardápio" title={category.label} />
-          {items.length ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => <ProductCard key={item.id} item={item} onAdd={() => addItem(item)} action="Adicionar" />)}</div> : <p className="mt-6 text-muted-foreground">Nenhum item disponível nesta categoria no momento.</p>}
+          {items.length ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => <ProductCard key={item.id} item={item} onAdd={() => addItem(item)} action="Adicionar" />)}</div> : <p className="mt-6 text-muted-foreground">Itens indisponível neste momento.</p>}
         </div>
       </section>;
     })}
