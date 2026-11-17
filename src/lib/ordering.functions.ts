@@ -290,6 +290,16 @@ export const updateMenuPrice = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const setMenuCategoryAvailability = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ category: productCategorySchema, available: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context);
+    const { error } = await context.supabase.from("menu_items").update({ available: data.available, updated_at: new Date().toISOString() }).eq("category", data.category);
+    if (error) throw new Error("Não foi possível alterar a categoria.");
+    return { ok: true };
+  });
+
 export const updateMenuContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
