@@ -32,7 +32,7 @@ export function AiOrderAssistant({onAdd,pending,confirmDisabled,confirmHint,onCo
       <p className="text-sm font-bold">{pending.count} item(ns) do assistente na venda. Confira e confirme para finalizar.</p>
       {confirmHint&&<p className="mt-1 text-xs font-semibold text-muted-foreground">{confirmHint}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="pos" size="touch" disabled={confirmDisabled} onClick={onConfirm}><Check/>Confirmar pedido</Button>
+        <Button type="button" variant="pos" size="touch" disabled={confirmDisabled} onClick={onConfirm}><Check/>Confirmar e enviar para aprovação</Button>
         <Button type="button" variant="outline" onClick={onUndo}><Undo2/>Desfazer itens do assistente</Button>
       </div>
     </div>}

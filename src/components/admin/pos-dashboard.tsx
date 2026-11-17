@@ -38,7 +38,7 @@ export function PosDashboard({role}:{role:string|null}){
  const allowed=accessTabs(role,"approved");
  const client=useQueryClient(),fetchData=useServerFn(getPosData),open=useServerFn(openCashSession),move=useServerFn(addCashMovement),close=useServerFn(closeCashSession),sell=useServerFn(createCounterSale);
  const query=useQuery({queryKey:["pos"],queryFn:()=>cachedFetch("pos",()=>fetchData()),refetchInterval:30000});const refresh=()=>client.invalidateQueries({queryKey:["pos"]});
- const openMutation=useMutation({mutationFn:open,onSuccess:refresh}),moveMutation=useMutation({mutationFn:move,onSuccess:refresh}),closeMutation=useMutation({mutationFn:close,onSuccess:refresh}),saleMutation=useMutation({mutationFn:sell,onSuccess:()=>{setCart([]);setPayments([{method:"pix",value:"0,00"}]);setReview(false);setReceipt(true);setAssistantPending(null);refresh();client.invalidateQueries({queryKey:["kitchen-orders"]});}});
+ const openMutation=useMutation({mutationFn:open,onSuccess:refresh}),moveMutation=useMutation({mutationFn:move,onSuccess:refresh}),closeMutation=useMutation({mutationFn:close,onSuccess:refresh}),saleMutation=useMutation({mutationFn:sell,onSuccess:()=>{setCart([]);setPayments([{method:"pix",value:"0,00"}]);setReview(false);setReceipt(true);setAssistantPending(null);refresh();client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["approval-orders"]});}});
  const [activeTab,setActiveTab]=useState("counter");
  const [review,setReview]=useState(false),[offlineLabel,setOfflineLabel]=useState<string|null>(null),[receiptCash,setReceiptCash]=useState<{received:number;change:number}|null>(null);
  const [assistantPending,setAssistantPending]=useState<AssistantPending|null>(null);
