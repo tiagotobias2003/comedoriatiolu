@@ -50,7 +50,6 @@ export function KitchenPanel(){
       <div className="flex items-center gap-3"><Badge variant="secondary">{orders.length} em atendimento</Badge><Button variant="outline" size="icon" aria-label="Atualizar fila" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching?"animate-spin":""}/></Button></div>
     </div>
     {!online&&<p role="status" className="mt-4 rounded-lg border-2 border-destructive bg-destructive/10 p-4 font-bold">Sem internet: use as comandas impressas. Esta fila mostra os últimos pedidos carregados e os andamentos serão enviados quando a internet voltar.</p>}
-    <KitchenIndicators/>
     {query.error&&<p className="mt-4 rounded-lg border border-destructive p-4 text-sm font-bold text-destructive">{query.error.message}</p>}
     {mutation.error&&<p role="alert" className="mt-4 text-sm font-bold text-destructive">{mutation.error.message}</p>}
     {query.isLoading&&<p className="py-12 text-center text-muted-foreground">Carregando pedidos...</p>}
@@ -66,5 +65,6 @@ export function KitchenPanel(){
         {order.notes&&<p className="mx-4 mb-4 rounded-md bg-secondary p-3 text-sm font-semibold">Observação do pedido: {order.notes}</p>}
         <footer className="flex flex-wrap gap-2 border-t p-4">{next&&<Button className="flex-1" variant="pos" disabled={mutation.isPending} onClick={()=>mutation.mutate({data:{id:order.id,status:next as "confirmed"|"preparing"|"ready"|"out_for_delivery"|"completed"}})}><CheckCircle2/>{nextLabels[next]}</Button>}<AlertDialog><AlertDialogTrigger asChild><Button variant="outline" disabled={mutation.isPending}>Cancelar</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Cancelar o pedido #{String(order.order_number).padStart(4,"0")}?</AlertDialogTitle><AlertDialogDescription>O pedido sairá imediatamente da fila da cozinha.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Voltar</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={()=>mutation.mutate({data:{id:order.id,status:"cancelled"}})}>Cancelar pedido</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></footer>
       </article>})}</div>
+    <div className="mt-8 border-t border-border pt-2"><KitchenIndicators/></div>
   </section>;
 }
