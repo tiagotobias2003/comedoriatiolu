@@ -421,6 +421,8 @@ export type Database = {
           ready_at: string | null
           status: string
           subtotal_cents: number
+          table_id: string | null
+          table_label: string | null
           total_cents: number
           tracking_token: string
           unit_id: string | null
@@ -450,6 +452,8 @@ export type Database = {
           ready_at?: string | null
           status?: string
           subtotal_cents: number
+          table_id?: string | null
+          table_label?: string | null
           total_cents: number
           tracking_token?: string
           unit_id?: string | null
@@ -479,6 +483,8 @@ export type Database = {
           ready_at?: string | null
           status?: string
           subtotal_cents?: number
+          table_id?: string | null
+          table_label?: string | null
           total_cents?: number
           tracking_token?: string
           unit_id?: string | null
@@ -497,6 +503,13 @@ export type Database = {
             columns: ["neighborhood_id"]
             isOneToOne: false
             referencedRelation: "delivery_neighborhoods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_tables"
             referencedColumns: ["id"]
           },
           {
@@ -572,6 +585,41 @@ export type Database = {
             columns: ["ingredient_id"]
             isOneToOne: false
             referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_tables: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          label: string
+          number: number
+          unit_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          label?: string
+          number: number
+          unit_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          label?: string
+          number?: number
+          unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_tables_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_units"
             referencedColumns: ["id"]
           },
         ]

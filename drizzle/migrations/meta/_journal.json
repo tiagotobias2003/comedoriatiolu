@@ -120,6 +120,13 @@
       "when": 1793274977460,
       "tag": "0016_restringir_leitura_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795721490203,
+      "tag": "0017_restaurant_tables",
+      "breakpoints": true
     }
   ]
 }
