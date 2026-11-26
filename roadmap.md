@@ -19,6 +19,7 @@
 - [x] Etapa 2: PDV de balcão e abertura/fechamento de caixa
 - [x] Etapa 3: estoque, fichas técnicas, CMV e precificação
 - [ ] Etapa 4: relatórios e exportação
+- [x] Relatórios Diário, Semanal, Mensal e Personalizado no Caixa e nas Entregas; resumo de entregas restrito a pedidos delivery — validado com dados reais de novembro e período personalizado
 - [x] Transferir seleção e finalização para o carrinho; adicionar Salgados, Bebidas e Sobremesas com cadastro pela equipe; pedido real conferido e cancelado
 - [ ] Validar cadastro das novas categorias com conta de administrador/gerente — conta disponível tem apenas acesso de operador
 - [x] Acompanhamento público de pedidos com link seguro, consulta manual e atualização automática
