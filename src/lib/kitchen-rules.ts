@@ -8,6 +8,14 @@ export function nextKitchenStatus(status:string,fulfillmentType:string):KitchenS
 export function canAdvanceKitchenOrder(current:string,next:KitchenStatus,fulfillmentType:string){
   return activeKitchenStatuses.some((status)=>status===current)&&(next==="cancelled"||nextKitchenStatus(current,fulfillmentType)===next);
 }
+export function nextPreparationStatus(status:string,fulfillmentType:string){
+  const next=nextKitchenStatus(status,fulfillmentType);
+  return next==="confirmed"||next==="preparing"||next==="ready"?next:undefined;
+}
+export function nextCounterStatus(status:string,fulfillmentType:string){
+  const next=nextKitchenStatus(status,fulfillmentType);
+  return next==="out_for_delivery"||next==="completed"?next:undefined;
+}
 export function sortKitchenOrders<T extends {created_at:string;order_number:number}>(orders:T[]):T[]{
   return [...orders].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.order_number-b.order_number);
 }

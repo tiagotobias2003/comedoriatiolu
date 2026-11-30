@@ -1,7 +1,21 @@
 import { describe, expect, test } from "bun:test";
-import { activeKitchenStatuses, canAdvanceKitchenOrder, nextKitchenStatus, sortKitchenOrders, kitchenMetrics } from "./kitchen-rules";
+import { activeKitchenStatuses, canAdvanceKitchenOrder, nextKitchenStatus, nextPreparationStatus, nextCounterStatus, sortKitchenOrders, kitchenMetrics } from "./kitchen-rules";
 
 describe("Fila de atendimento da cozinha",()=>{
+  test("cozinha termina em pronto sem concluir retirada ou delivery",()=>{
+    for(const type of ["pickup","delivery"]){
+      expect(nextPreparationStatus("preparing",type)).toBe("ready");
+      expect(nextPreparationStatus("ready",type)).toBeUndefined();
+      expect(nextPreparationStatus("out_for_delivery",type)).toBeUndefined();
+    }
+  });
+  test("balcão conclui retirada pronta e delivery após saída",()=>{
+    expect(nextCounterStatus("ready","pickup")).toBe("completed");
+    expect(nextCounterStatus("ready","delivery")).toBe("out_for_delivery");
+    expect(nextCounterStatus("out_for_delivery","delivery")).toBe("completed");
+    expect(nextCounterStatus("preparing","pickup")).toBeUndefined();
+    expect(nextCounterStatus("completed","delivery")).toBeUndefined();
+  });
   test("mostra o pedido mais antigo primeiro, independente do canal",()=>{
     const orders=[{order_number:3,created_at:"2026-10-07T12:03:00Z",order_source:"counter"},{order_number:2,created_at:"2026-10-07T12:02:00Z",order_source:"online"},{order_number:1,created_at:"2026-10-07T12:01:00Z",order_source:"counter"}];
     expect(sortKitchenOrders(orders).map((order)=>order.order_number)).toEqual([1,2,3]);
