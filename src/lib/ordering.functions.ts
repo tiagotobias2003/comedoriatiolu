@@ -8,6 +8,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { productCategorySchema } from "@/lib/menu-categories";
 import { extraFitsCategory, extraTargets } from "@/lib/extra-rules";
+import { resolveOrderUnit } from "@/lib/unit-rules";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -18,7 +19,6 @@ const cartItemSchema = z.object({
 });
 
 const createOrderSchema = z.object({
-  unitId: z.string().uuid().nullable().default(null),
   tableId: z.string().uuid().nullable().default(null),
   customerName: z.string().trim().min(2).max(100),
   customerPhone: z.string().trim().max(24).refine((v)=>{const d=v.replace(/\D/g,"");return d.length>=10&&d.length<=13;},"Informe um WhatsApp válido com DDD."),
@@ -103,11 +103,11 @@ export const createPublicOrder = createServerFn({ method: "POST" })
   .inputValidator((input) => createOrderSchema.parse(input))
   .handler(async ({ data }) => {
     const client = publicClient();
-    const {data:units,error:unitError}=await client.from('restaurant_units').select('id').eq('active',true);
+    const {data:units,error:unitError}=await client.from('restaurant_units').select('id').eq('active',true).order('name');
     if(unitError)throw new Error('Não foi possível consultar as unidades.');
-    if(!data.tableId&&(units?.length && !data.unitId)||(data.unitId && !units?.some(u=>u.id===data.unitId)))throw new Error('Selecione uma unidade disponível.');
     let table:{id:string;label:string;unit_id:string|null}|null=null;
-    if(data.tableId){const {data:t}=await client.from('restaurant_tables').select('id,label,unit_id').eq('id',data.tableId).eq('active',true).maybeSingle();if(!t)throw new Error('Esta mesa não está disponível. Chame um atendente.');table=t;if(t.unit_id&&!data.unitId)data.unitId=t.unit_id;}
+    if(data.tableId){const {data:t}=await client.from('restaurant_tables').select('id,label,unit_id').eq('id',data.tableId).eq('active',true).maybeSingle();if(!t)throw new Error('Esta mesa não está disponível. Chame um atendente.');table=t;}
+    const unitId=resolveOrderUnit(table?.unit_id??null,(units??[]).map((unit)=>unit.id));
     let customerId:string|null=null;
     const authorization=getRequestHeader('authorization');
     if(authorization){const token=authorization.replace(/^Bearer /,'');const {data:user,error}=await client.auth.getUser(token);if(error||!user.user)throw new Error('Entre novamente ou continue sem conta.');customerId=user.user.id;}
@@ -160,7 +160,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     if (data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
-      unit_id:data.unitId,customer_id:customerId,table_id:table?.id??null,table_label:table?.label??null,
+      unit_id:unitId,customer_id:customerId,table_id:table?.id??null,table_label:table?.label??null,
       customer_name: data.customerName,
       customer_phone: data.customerPhone,
       fulfillment_type: data.fulfillmentType,

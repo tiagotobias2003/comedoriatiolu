@@ -1,7 +1,7 @@
 # Roadmap
 - [x] Edição de dados de colaboradores e clientes dentro da Administração — validada com conta de administrador
 - [ ] Administração exclusiva: unidades por bairro, aprovação e perfis de colaboradores
-- [ ] Seleção de unidade pelo cliente, conta opcional com contato e histórico
+- [x] Conta opcional com contato e histórico; opção de unidade retirada do pedido — o sistema resolve a unidade (mesa ou unidade ativa) e o pedido real #0037 foi criado sem escolha do cliente
 - [ ] Acessos por função e lista de entregas protegida
 
 - [x] Ordenar cardápio: café regional, lanches, salgados, bebidas e sobremesas
