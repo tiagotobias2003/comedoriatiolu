@@ -109,3 +109,11 @@ export function rawbtUrl(order: TicketOrder): string {
   for (const b of buildEscPos(order)) binary += String.fromCharCode(b);
   return "rawbt:base64," + btoa(binary);
 }
+
+/** Abre o RawBT. Deve ser chamado direto no clique (o Chrome bloqueia apps externos após espera). */
+export function openRawbt(order: TicketOrder) {
+  const url = rawbtUrl(order);
+  const android = /Android/i.test(navigator.userAgent);
+  const target = android ? "intent:" + url.slice("rawbt:".length) + "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;" : url;
+  try { (window.top ?? window).location.href = target; } catch { window.location.href = target; }
+}

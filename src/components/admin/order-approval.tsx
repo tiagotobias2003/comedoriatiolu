@@ -4,15 +4,15 @@ import {Check,Printer} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {approveOrder,getOrdersForApproval} from "@/lib/pos.functions";
 import {cachedFetch} from "@/lib/offline-store";
-import {rawbtUrl,ticketChange,type TicketOrder} from "@/lib/thermal-ticket";
+import {openRawbt,ticketChange,type TicketOrder} from "@/lib/thermal-ticket";
 
 const money=(c:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(c/100);
-const print=(order:TicketOrder)=>{window.location.href=rawbtUrl(order);};
+const print=(order:TicketOrder)=>{openRawbt(order);};
 
 export function OrderApproval(){
   const client=useQueryClient(),fetchOrders=useServerFn(getOrdersForApproval),approve=useServerFn(approveOrder);
   const query=useQuery({queryKey:["approval-orders"],queryFn:()=>cachedFetch("approval-orders",()=>fetchOrders()),refetchInterval:15000});
-  const mutation=useMutation({mutationFn:async(order:TicketOrder&{id:string})=>{await approve({data:{id:order.id}});print(order);},onSuccess:()=>{client.invalidateQueries({queryKey:["approval-orders"]});client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["pos"]});}});
+  const mutation=useMutation({mutationFn:async(order:TicketOrder&{id:string})=>{await approve({data:{id:order.id}});},onSuccess:()=>{client.invalidateQueries({queryKey:["approval-orders"]});client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["pos"]});}});
   const orders=query.data??[];
   return <section className="mt-4 rounded-lg border bg-card p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">Pedidos aguardando aprovação</h2><span className="rounded-full bg-secondary px-3 py-1 text-sm font-bold">{orders.length}</span></div>
@@ -25,7 +25,7 @@ export function OrderApproval(){
       {order.fulfillment_type==="delivery"&&<p className="mt-1 text-xs text-muted-foreground">{[order.address,order.address_number,order.neighborhood].filter(Boolean).join(", ")}</p>}
       <div className="mt-2 flex justify-between text-sm"><span>Total</span><strong>{money(order.total_cents)}</strong></div>
       {change>0&&<div className="flex justify-between text-sm"><span>Troco</span><strong className="text-accent">{money(change)}</strong></div>}
-      <div className="mt-3 flex gap-2"><Button variant="pos" className="flex-1" disabled={mutation.isPending} onClick={()=>mutation.mutate(order)}><Check/>Aprovar e imprimir</Button><Button variant="outline" size="icon" aria-label="Reimprimir comanda" onClick={()=>print(order)}><Printer/></Button></div>
+      <div className="mt-3 flex gap-2"><Button variant="pos" className="flex-1" disabled={mutation.isPending} onClick={()=>{print(order);mutation.mutate(order);}}><Check/>Aprovar e imprimir</Button><Button variant="outline" size="icon" aria-label="Reimprimir comanda" onClick={()=>print(order)}><Printer/></Button></div>
     </article>})}</div>}
   </section>;
 }
