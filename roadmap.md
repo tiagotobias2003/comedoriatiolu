@@ -12,7 +12,7 @@
 - [x] Etapa 1: identidade visual, acesso, perfis e painel inicial
 - [x] Página inicial pública com cardápio virtual e acesso discreto da equipe
 - [x] Cardápio sertanejo com montagem de pratos, carrinho e checkout para retirada/delivery
-- [x] Pedidos online, preços, disponibilidade e taxas por bairro na área da equipe
+- [x] Pedidos online, preços e disponibilidade na área da equipe; cadastro e edição de bairros, taxas, ordem e disponibilidade validados com administrador
 - [x] Fotos reais e descrições editáveis para cada item do cardápio
 - [x] Escolha direta dos pratos e extras editáveis para os lanches
 - [x] Cardápio inicia por guarnições e proteínas com fotos; café regional em montagem livre por opção

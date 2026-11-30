@@ -9,6 +9,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { productCategorySchema } from "@/lib/menu-categories";
 import { extraFitsCategory, extraTargets } from "@/lib/extra-rules";
 import { resolveOrderUnit } from "@/lib/unit-rules";
+import { neighborhoodSchema } from "@/lib/neighborhood-rules";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -436,13 +437,26 @@ export const createSandwichExtra = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const updateNeighborhoodFee = createServerFn({ method: "POST" })
+export const saveNeighborhood = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid(), feeCents: z.number().int().min(0), available: z.boolean() }).parse(input))
+  .inputValidator((input) => neighborhoodSchema.parse(input))
   .handler(async ({ data, context }) => {
     await requireManager(context);
-    const { error } = await context.supabase.from("delivery_neighborhoods").update({ fee_cents: data.feeCents, available: data.available, updated_at: new Date().toISOString() }).eq("id", data.id);
-    if (error) throw new Error("Não foi possível alterar a taxa.");
+    const values = {
+      name: data.name,
+      fee_cents: data.feeCents,
+      available: data.available,
+      display_order: data.displayOrder,
+      updated_at: new Date().toISOString(),
+    };
+    if (data.id) {
+      const { data: updated, error } = await context.supabase.from("delivery_neighborhoods")
+        .update(values).eq("id", data.id).select("id").maybeSingle();
+      if (error || !updated) throw new Error("Não foi possível alterar o bairro.");
+    } else {
+      const { error } = await context.supabase.from("delivery_neighborhoods").insert(values);
+      if (error) throw new Error("Não foi possível cadastrar o bairro.");
+    }
     return { ok: true };
   });
 
