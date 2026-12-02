@@ -24,3 +24,9 @@ export const promotionRegistrationSchema = promotionContactSchema.extend({
 }).strict();
 export const promotionContactEditSchema = promotionContactSchema.extend({ id: z.string().uuid() }).strict();
 export function canRegisterPromotion(active: boolean) { return active; }
+export function promotionParticipantFilter(search: string) {
+  const digits = search.replace(/\D/g, '');
+  return digits.length >= 10 && !/[a-zA-Z]/.test(search)
+    ? { field: 'phone' as const, value: digits.length === 11 ? `55${digits}` : digits }
+    : { field: 'name' as const, value: search.replace(/[%_\\]/g, '').trim() };
+}

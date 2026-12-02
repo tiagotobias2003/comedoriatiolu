@@ -1,6 +1,11 @@
 import { test, expect } from 'bun:test';
-import { promotionSchema, promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion } from './promotion-rules';
+import { promotionSchema, promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion, promotionParticipantFilter } from './promotion-rules';
 const contact = {name:'Cliente Teste',address:'Rua de teste, 10',phone:'(82) 99999-1234',email:''};
+test('balcão identifica participante pelo mesmo WhatsApp cadastrado na promoção', () => {
+  expect(promotionParticipantFilter('(82) 99999-1234')).toEqual({ field: 'phone', value: '5582999991234' });
+  expect(promotionParticipantFilter('5582999991234')).toEqual({ field: 'phone', value: '5582999991234' });
+  expect(promotionParticipantFilter('Cliente Teste')).toEqual({ field: 'name', value: 'Cliente Teste' });
+});
 test('promoção aceita imagem opcional e remoção sem aceitar URL externa', () => {
   const promotion = { name: 'Promoção teste', description: '', active: true };
   const path = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.png';

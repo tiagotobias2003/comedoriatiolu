@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
-import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion } from './promotion-rules';
+import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion, promotionParticipantFilter } from './promotion-rules';
 
 function publicClient() {
   const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
@@ -102,3 +102,21 @@ export const savePromotionCustomer = createServerFn({ method: 'POST' }).middlewa
   if (result.error) throw new Error('Não foi possível salvar. Verifique se o WhatsApp já está cadastrado.');
   return { ok: true };
 });
+
+export const getCounterPromotionParticipants = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(i => z.object({ search: z.string().trim().max(100), page: z.number().int().min(0).max(100000) }).strict().parse(i))
+  .handler(async ({ context, data }) => {
+    await employeeAccess(context, 'counter');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    let query = supabaseAdmin.from('promotion_visits')
+      .select('id,registered_at,promotion_customers!inner(name,phone),promotions!inner(name,active)', { count: 'exact' })
+      .not('registered_at', 'is', null).order('registered_at', { ascending: false }).order('id');
+    if (data.search) {
+      const filter = promotionParticipantFilter(data.search);
+      query = filter.field === 'phone' ? query.eq('promotion_customers.phone', filter.value) : query.ilike('promotion_customers.name', `%${filter.value}%`);
+    }
+    const result = await query.range(data.page * 20, data.page * 20 + 19);
+    if (result.error) throw new Error('Não foi possível consultar os participantes das promoções.');
+    return { participants: result.data ?? [], count: result.count ?? 0 };
+  });
