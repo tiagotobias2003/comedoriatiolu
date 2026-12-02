@@ -642,6 +642,7 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          image_path: string | null
           name: string
           token: string
         }
@@ -651,6 +652,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_path?: string | null
           name: string
           token?: string
         }
@@ -659,6 +661,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_path?: string | null
           name?: string
           token?: string
         }
@@ -908,6 +911,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_promotion_image: { Args: { _path: string }; Returns: boolean }
       is_public_menu_image: { Args: { _name: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       manage_employee_access: {
@@ -927,6 +931,7 @@ export type Database = {
           name: string
         }[]
       }
+      read_public_promotion_image: { Args: { _token: string }; Returns: string }
       record_stock_movement: {
         Args: {
           _ingredient_id: string

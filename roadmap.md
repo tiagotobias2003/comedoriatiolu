@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Imagem editável da promoção exibida junto ao cadastro do QR Code — envio, edição, exibição pública e remoção testados no navegador
 - [x] Códigos promocionais: QR, situação Ativa/Encerrada, cadastro simples e acessos vinculados à aba Clientes — criação, edição, cadastro, acesso e bloqueio de promoção encerrada testados; QR público depende da publicação
 - [x] Edição de dados de colaboradores e clientes dentro da Administração — validada com conta de administrador
 - [ ] Administração exclusiva: unidades por bairro, aprovação e perfis de colaboradores

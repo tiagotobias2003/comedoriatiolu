@@ -26,7 +26,15 @@ async function readPromotion(token: string) {
   if (error) throw new Error('Não foi possível consultar a promoção.');
   return data?.[0] ?? null;
 }
-export const getPublicPromotion = createServerFn({ method: 'GET' }).inputValidator(i => promotionTokenSchema.parse(i)).handler(async ({ data }) => readPromotion(data.token));
+export const getPublicPromotion = createServerFn({ method: 'GET' }).inputValidator(i => promotionTokenSchema.parse(i)).handler(async ({ data }) => {
+  const promotion = await readPromotion(data.token);
+  if (!promotion) return null;
+  const client = publicClient();
+  const image = await client.rpc('read_public_promotion_image', { _token: data.token });
+  if (image.error) throw new Error('Não foi possível carregar a imagem da promoção.');
+  const signed = image.data ? await client.storage.from('promotion-images').createSignedUrl(image.data, 3600) : null;
+  return { ...promotion, image_src: signed?.data?.signedUrl ?? null };
+});
 
 export const beginPromotionVisit = createServerFn({ method: 'POST' }).inputValidator(i => promotionTokenSchema.parse(i)).handler(async ({ data }) => {
   const promotion = await readPromotion(data.token);
@@ -50,13 +58,24 @@ export const registerPromotionCustomer = createServerFn({ method: 'POST' }).inpu
 
 export const getPromotions = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await employeeAccess(context, 'administration');
-  const { data, error } = await context.supabase.from('promotions').select('id,token,name,description,active,created_at').order('created_at', { ascending: false }).limit(500);
+  const { data, error } = await context.supabase.from('promotions').select('id,token,name,description,active,created_at,image_path').order('created_at', { ascending: false }).limit(500);
   if (error) throw new Error('Não foi possível carregar as promoções.');
-  return data ?? [];
+  const paths = (data ?? []).flatMap(p => p.image_path ? [p.image_path] : []);
+  const signed = paths.length ? await context.supabase.storage.from('promotion-images').createSignedUrls(paths, 3600) : null;
+  const images = new Map(signed?.data?.flatMap(i => i.path && i.signedUrl ? [[i.path, i.signedUrl] as const] : []) ?? []);
+  return (data ?? []).map(p => ({ ...p, image_src: p.image_path ? images.get(p.image_path) ?? null : null }));
 });
 export const savePromotion = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => promotionSchema.parse(i)).handler(async ({ context, data }) => {
   await employeeAccess(context, 'administration');
-  const { id, ...values } = data;
+  const { id, image_path, ...fields } = data;
+  const values = { ...fields, ...(image_path !== undefined ? { image_path } : {}) };
+  if (values.image_path) {
+    const current = id ? await context.supabase.from('promotions').select('image_path').eq('id', id).single() : null;
+    if (current?.error) throw new Error('Promoção não encontrada.');
+    if (current?.data?.image_path !== values.image_path && !values.image_path.startsWith(`${context.userId}/`)) throw new Error('Imagem não autorizada.');
+    const image = await context.supabase.storage.from('promotion-images').createSignedUrl(values.image_path, 60);
+    if (image.error) throw new Error('Envie a imagem antes de salvar a promoção.');
+  }
   const result = id ? await context.supabase.from('promotions').update(values).eq('id', id).select('id').single() : await context.supabase.from('promotions').insert(values).select('id').single();
   if (result.error) throw new Error('Não foi possível salvar a promoção.');
   return { ok: true };

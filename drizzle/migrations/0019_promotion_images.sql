@@ -1,0 +1,11 @@
+ALTER TABLE public.promotions ADD COLUMN image_path text;
+CREATE FUNCTION public.read_public_promotion_image(_token uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT p.image_path FROM public.promotions p WHERE p.token = _token; $$;
+REVOKE ALL ON FUNCTION public.read_public_promotion_image(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.read_public_promotion_image(uuid) TO anon, authenticated, service_role;
+CREATE FUNCTION public.is_promotion_image(_path text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.promotions WHERE image_path = _path); $$;
+REVOKE ALL ON FUNCTION public.is_promotion_image(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_promotion_image(text) TO anon, authenticated, service_role;
+CREATE POLICY promotion_images_public_read ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'promotion-images' AND public.is_promotion_image(name));
+CREATE POLICY promotion_images_admin_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'promotion-images' AND (storage.foldername(name))[1] = (select auth.uid())::text AND EXISTS (SELECT 1 FROM public.employee_access ea WHERE ea.user_id = (select auth.uid()) AND ea.role = 'admin' AND ea.status = 'approved'));
+CREATE POLICY promotion_images_admin_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'promotion-images' AND (storage.foldername(name))[1] = (select auth.uid())::text AND EXISTS (SELECT 1 FROM public.employee_access ea WHERE ea.user_id = (select auth.uid()) AND ea.role = 'admin' AND ea.status = 'approved'));
+CREATE POLICY promotion_images_admin_delete ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'promotion-images' AND (storage.foldername(name))[1] = (select auth.uid())::text AND EXISTS (SELECT 1 FROM public.employee_access ea WHERE ea.user_id = (select auth.uid()) AND ea.role = 'admin' AND ea.status = 'approved'));

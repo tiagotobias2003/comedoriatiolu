@@ -134,6 +134,13 @@
       "when": 1796230765645,
       "tag": "0018_promotional_qr_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796231429437,
+      "tag": "0019_promotion_images",
+      "breakpoints": true
     }
   ]
 }

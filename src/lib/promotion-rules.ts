@@ -5,6 +5,7 @@ export const promotionSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome da promoção.').max(100),
   description: z.string().trim().max(1000),
   active: z.boolean(),
+  image_path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/).nullable().optional(),
 }).strict();
 
 export const promotionTokenSchema = z.object({ token: z.string().uuid() }).strict();

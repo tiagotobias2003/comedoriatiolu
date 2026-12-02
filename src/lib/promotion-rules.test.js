@@ -1,6 +1,14 @@
 import { test, expect } from 'bun:test';
-import { promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion } from './promotion-rules';
+import { promotionSchema, promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion } from './promotion-rules';
 const contact = {name:'Cliente Teste',address:'Rua de teste, 10',phone:'(82) 99999-1234',email:''};
+test('promoção aceita imagem opcional e remoção sem aceitar URL externa', () => {
+  const promotion = { name: 'Promoção teste', description: '', active: true };
+  const path = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.png';
+  expect(promotionSchema.parse({ ...promotion, image_path: path }).image_path).toBe(path);
+  expect(promotionSchema.parse({ ...promotion, image_path: null }).image_path).toBeNull();
+  expect(promotionSchema.safeParse(promotion).success).toBe(true);
+  expect(promotionSchema.safeParse({ ...promotion, image_path: 'https://example.com/image.png' }).success).toBe(false);
+});
 test('cadastro promocional exige nome', () => expect(promotionContactSchema.safeParse({...contact,name:''}).success).toBe(false));
 test('cadastro promocional exige endereço', () => expect(promotionContactSchema.safeParse({...contact,address:''}).success).toBe(false));
 test('cadastro promocional exige WhatsApp com DDD', () => {
