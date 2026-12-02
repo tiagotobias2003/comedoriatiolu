@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Códigos promocionais: QR, situação Ativa/Encerrada, cadastro simples e acessos vinculados à aba Clientes — criação, edição, cadastro, acesso e bloqueio de promoção encerrada testados; QR público depende da publicação
 - [x] Edição de dados de colaboradores e clientes dentro da Administração — validada com conta de administrador
 - [ ] Administração exclusiva: unidades por bairro, aprovação e perfis de colaboradores
 - [x] Conta opcional com contato e histórico; opção de unidade retirada do pedido — o sistema resolve a unidade (mesa ou unidade ativa) e o pedido real #0037 foi criado sem escolha do cliente

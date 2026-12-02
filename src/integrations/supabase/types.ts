@@ -24,6 +24,7 @@ export type Database = {
           operator_id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           cash_session_id: string
@@ -66,6 +67,7 @@ export type Database = {
           unit_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           closing_counted_cents?: number | null
@@ -112,6 +114,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           created_at?: string
@@ -141,6 +144,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_by?: string | null
           role?: string
@@ -186,6 +190,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           average_cost_cents?: number
@@ -227,6 +232,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           category: string
@@ -275,6 +281,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           created_at?: string
@@ -312,9 +319,10 @@ export type Database = {
           notes: string
           order_id: string
           quantity: number
-          selections: Json
+          selections: NonNullable<Json>
           unit_price_cents: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -323,7 +331,7 @@ export type Database = {
           notes?: string
           order_id: string
           quantity: number
-          selections?: Json
+          selections?: NonNullable<Json>
           unit_price_cents: number
         }
         Update: {
@@ -334,7 +342,7 @@ export type Database = {
           notes?: string
           order_id?: string
           quantity?: number
-          selections?: Json
+          selections?: NonNullable<Json>
           unit_price_cents?: number
         }
         Relationships: [
@@ -363,6 +371,7 @@ export type Database = {
           order_id: string
           payment_method: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           cash_session_id?: string | null
@@ -428,6 +437,7 @@ export type Database = {
           unit_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           address_complement?: string | null
@@ -531,6 +541,7 @@ export type Database = {
           phone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           contact_address?: string
@@ -551,6 +562,108 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_customers: {
+        Row: {
+          address: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          email?: string
+          id?: string
+          name: string
+          phone: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      promotion_visits: {
+        Row: {
+          accessed_at: string
+          active_at_access: boolean
+          customer_id: string | null
+          fingerprint: string
+          id: string
+          promotion_id: string
+          registered_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accessed_at?: string
+          active_at_access: boolean
+          customer_id?: string | null
+          fingerprint: string
+          id?: string
+          promotion_id: string
+          registered_at?: string | null
+        }
+        Update: {
+          accessed_at?: string
+          active_at_access?: boolean
+          customer_id?: string | null
+          fingerprint?: string
+          id?: string
+          promotion_id?: string
+          registered_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_visits_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "promotion_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_visits_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promotions: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string
+          id: string
+          name: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          token?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          token?: string
+        }
+        Relationships: []
+      }
       recipe_components: {
         Row: {
           created_at: string
@@ -561,6 +674,7 @@ export type Database = {
           target_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -598,6 +712,7 @@ export type Database = {
           number: number
           unit_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -634,6 +749,7 @@ export type Database = {
           neighborhood: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string
@@ -668,6 +784,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           applies_to?: string
           available?: boolean
@@ -708,6 +825,7 @@ export type Database = {
           source_order_item_id: string | null
           unit_cost_cents: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -754,6 +872,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -773,6 +892,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      begin_promotion_visit: {
+        Args: { _fingerprint: string; _token: string }
+        Returns: string
+      }
       can_access_unit: { Args: { _unit_id: string }; Returns: boolean }
       deduct_stock_for_order_item: {
         Args: { _order_item_id: string }
@@ -796,6 +919,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      read_public_promotion: {
+        Args: { _token: string }
+        Returns: {
+          active: boolean
+          description: string
+          name: string
+        }[]
+      }
       record_stock_movement: {
         Args: {
           _ingredient_id: string
@@ -803,6 +934,17 @@ export type Database = {
           _quantity: number
           _reason: string
           _unit_cost_cents: number
+        }
+        Returns: undefined
+      }
+      register_promotion_customer: {
+        Args: {
+          _address: string
+          _email: string
+          _name: string
+          _phone: string
+          _token: string
+          _visit_id: string
         }
         Returns: undefined
       }

@@ -184,7 +184,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       item_name: item.menuItem.name,
       quantity: item.quantity,
       unit_price_cents: item.unitPriceCents,
-      selections: item.selections as Json,
+      selections: item.selections as Json[],
       notes: item.notes,
     })));
     if (itemsError) {

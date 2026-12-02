@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AcompanharIndexRouteImport } from './routes/acompanhar.index'
 import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
+import { Route as PromocaoTokenRouteImport } from './routes/promocao.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,6 +52,11 @@ const AcompanharTokenRoute = AcompanharTokenRouteImport.update({
   path: '/acompanhar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PromocaoTokenRoute = PromocaoTokenRouteImport.update({
+  id: '/promocao/$token',
+  path: '/promocao/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/promocao/$token': typeof PromocaoTokenRoute
   '/acompanhar/': typeof AcompanharIndexRoute
 }
 export interface FileRoutesByTo {
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/promocao/$token': typeof PromocaoTokenRoute
   '/acompanhar': typeof AcompanharIndexRoute
 }
 export interface FileRoutesById {
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/promocao/$token': typeof PromocaoTokenRoute
   '/acompanhar/': typeof AcompanharIndexRoute
 }
 export interface FileRouteTypes {
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/dashboard'
     | '/acompanhar/$token'
+    | '/promocao/$token'
     | '/acompanhar/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/dashboard'
     | '/acompanhar/$token'
+    | '/promocao/$token'
     | '/acompanhar'
   id:
     | '__root__'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/dashboard'
     | '/acompanhar/$token'
+    | '/promocao/$token'
     | '/acompanhar/'
   fileRoutesById: FileRoutesById
 }
@@ -112,6 +124,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   AcompanharTokenRoute: typeof AcompanharTokenRoute
+  PromocaoTokenRoute: typeof PromocaoTokenRoute
   AcompanharIndexRoute: typeof AcompanharIndexRoute
 }
 
@@ -166,6 +179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcompanharTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/promocao/$token': {
+      id: '/promocao/$token'
+      path: '/promocao/$token'
+      fullPath: '/promocao/$token'
+      preLoaderRoute: typeof PromocaoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -186,6 +206,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   AcompanharTokenRoute: AcompanharTokenRoute,
+  PromocaoTokenRoute: PromocaoTokenRoute,
   AcompanharIndexRoute: AcompanharIndexRoute,
 }
 export const routeTree = rootRouteImport

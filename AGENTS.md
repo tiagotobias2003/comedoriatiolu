@@ -30,3 +30,4 @@
 - Offline mode: a guarded vite-plugin-pwa worker (registered only via src/lib/sw-register.ts, never in preview) caches pages/assets; staff data is cached in IndexedDB and offline counter sales/kitchen status changes are queued and synced with a unique orders.client_sale_id so retries never duplicate sales.
 
 - Counter AI assistant only fills the POS cart (ids validated server-side against the live catalog); the operator still reviews and confirms payment, so AI never registers sales.
+- Promotional QR codes use public random tokens; contact-only customers and access logs stay separate from login profiles, with admin-only reads and atomic, rate-limited registration that never overwrites an existing contact based on an unverified phone.
