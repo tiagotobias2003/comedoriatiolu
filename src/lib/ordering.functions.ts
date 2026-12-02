@@ -10,6 +10,7 @@ import { productCategorySchema } from "@/lib/menu-categories";
 import { extraFitsCategory, extraTargets } from "@/lib/extra-rules";
 import { resolveOrderUnit } from "@/lib/unit-rules";
 import { neighborhoodSchema } from "@/lib/neighborhood-rules";
+import { assertOrderingOpen } from "@/lib/ordering-hours";
 
 const cartItemSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -103,6 +104,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
 export const createPublicOrder = createServerFn({ method: "POST" })
   .inputValidator((input) => createOrderSchema.parse(input))
   .handler(async ({ data }) => {
+    assertOrderingOpen();
     const client = publicClient();
     const {data:units,error:unitError}=await client.from('restaurant_units').select('id').eq('active',true).order('name');
     if(unitError)throw new Error('Não foi possível consultar as unidades.');
@@ -160,6 +162,7 @@ export const createPublicOrder = createServerFn({ method: "POST" })
     }
     if (data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    assertOrderingOpen();
     const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
       unit_id:unitId,customer_id:customerId,table_id:table?.id??null,table_label:table?.label??null,
       customer_name: data.customerName,

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Horário diário dos pedidos online: 10h30–22h30 de Maceió, timer e bloqueio na finalização — limites de abertura/fechamento testados e pedido real validado
 - [x] Sinalizar no Balcão clientes cadastrados nas promoções por QR Code — cadastro público e sinalização por nome/WhatsApp testados no navegador
 - [x] Imagem editável da promoção exibida junto ao cadastro do QR Code — envio, edição, exibição pública e remoção testados no navegador
 - [x] Códigos promocionais: QR, situação Ativa/Encerrada, cadastro simples e acessos vinculados à aba Clientes — criação, edição, cadastro, acesso e bloqueio de promoção encerrada testados; QR público depende da publicação
