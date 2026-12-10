@@ -114,7 +114,9 @@ export const getCounterPromotionParticipants = createServerFn({ method: 'POST' }
       .not('registered_at', 'is', null).order('registered_at', { ascending: false }).order('id');
     if (data.search) {
       const filter = promotionParticipantFilter(data.search);
-      query = filter.field === 'phone' ? query.eq('promotion_customers.phone', filter.value) : query.ilike('promotion_customers.name', `%${filter.value}%`);
+      query = filter.field === 'phone' ? query.eq('promotion_customers.phone', filter.value)
+        : filter.field === 'token' ? query.eq('promotions.token', filter.value)
+        : query.ilike('promotion_customers.name', `%${filter.value}%`);
     }
     const result = await query.range(data.page * 20, data.page * 20 + 19);
     if (result.error) throw new Error('Não foi possível consultar os participantes das promoções.');

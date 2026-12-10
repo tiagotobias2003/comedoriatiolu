@@ -24,9 +24,13 @@ export const promotionRegistrationSchema = promotionContactSchema.extend({
 }).strict();
 export const promotionContactEditSchema = promotionContactSchema.extend({ id: z.string().uuid() }).strict();
 export function canRegisterPromotion(active: boolean) { return active; }
+export const promotionCodePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function promotionParticipantFilter(search: string) {
-  const digits = search.replace(/\D/g, '');
-  return digits.length >= 10 && !/[a-zA-Z]/.test(search)
+  const trimmed = search.trim();
+  if (promotionCodePattern.test(trimmed)) return { field: 'token' as const, value: trimmed.toLowerCase() };
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 10 && !/[a-zA-Z]/.test(trimmed)
     ? { field: 'phone' as const, value: digits.length === 11 ? `55${digits}` : digits }
-    : { field: 'name' as const, value: search.replace(/[%_\\]/g, '').trim() };
+    : { field: 'name' as const, value: trimmed.replace(/[%_\\]/g, '') };
 }
