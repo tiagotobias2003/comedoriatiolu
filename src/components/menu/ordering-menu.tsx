@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createPublicOrder } from "@/lib/ordering.functions";
 import { PlateCartSelection } from "@/components/menu/plate-cart-selection";
 import { additionalMenuCategories, plateCartSelection } from "@/lib/menu-categories";
+import { extrasForCategory } from "@/lib/extra-rules";
 import { ReviewInvite } from "@/components/menu/review-invite";
 import { saveTrackedOrder } from "@/components/menu/order-tracking";
 import { OrderingHoursStatus, useOrderingHours } from "@/components/menu/ordering-hours-status";
@@ -28,12 +29,13 @@ type MenuData = {
   units:Array<{id:string;name:string;neighborhood:string;address:string;phone:string}>;
   items: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; category: string; price_cents: number; included_sides: number; protein_group: string; available: boolean; display_order: number; featured: boolean }>;
   options: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; option_group: string; price_cents: number; available: boolean; display_order: number }>;
-  extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number }>;
+  extras: Array<{ id: string; slug: string; name: string; description: string; image_url: string | null; image_src: string | null; price_cents: number; available: boolean; display_order: number; applies_to: string }>;
   neighborhoods: Array<{ id: string; name: string; fee_cents: number; available: boolean; display_order: number }>;
 };
 
 type CartItem = { key: string; menuItemId: string; name: string; quantity: number; priceCents: number; selectionIds: string[]; extras: Array<{id:string;quantity:number}>; selectionNames: string[]; notes: string };
 type MenuItem = MenuData["items"][number];
+type ExtraItem = MenuData["extras"][number];
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
@@ -49,6 +51,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const [plateQuantities, setPlateQuantities] = useState<Record<string,number>>({});
   const [plateNotes, setPlateNotes] = useState("");
   const [extraQuantities, setExtraQuantities] = useState<Record<string,number>>({});
+  const [extraPicker, setExtraPicker] = useState<ExtraItem | null>(null);
   const [itemNotes, setItemNotes] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -64,6 +67,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
   const plate = data.items.find((item) => item.category === "prato");
   const proteins = data.options.filter((option) => option.option_group === "regular_protein" || option.option_group === "special_protein");
   const sandwiches = data.items.filter((item) => item.category === "sanduiche");
+  const sandwichExtras = extrasForCategory(data.extras, "sanduiche");
   const highlights = data.items.filter((item) => item.category === "combo" || item.featured);
   const plateSelection = plateCartSelection(data.options, plateQuantities);
   const plateTotal = plate && plateSelection.count ? plate.price_cents + plateSelection.totalCents : 0;
@@ -157,6 +161,16 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </div>
     </section>
 
+    {sandwiches.length > 0 && sandwichExtras.length > 0 && <section id="extras" className="bg-background px-5 py-14 sm:px-8 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col gap-4 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
+          <SectionTitle step="★" script="Para acompanhar" title="Extras dos lanches" />
+          <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-right">Escolha o extra e diga em qual lanche ele vai.</p>
+        </div>
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{sandwichExtras.map((extra) => <ExtraListItem key={extra.id} extra={extra} onAdd={() => setExtraPicker(extra)} />)}</div>
+      </div>
+    </section>}
+
     {additionalMenuCategories.map((category, index) => {
       const items = data.items.filter((item) => item.category === category.value);
       return <section key={category.value} id={category.value} className={`${index % 2 === 0 ? "bg-card" : "bg-background"} px-5 py-14 sm:px-8 lg:py-20`}>
@@ -171,9 +185,15 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 
     <Dialog open={Boolean(sandwichBuilder)} onOpenChange={(open)=>!open&&setSandwichBuilder(null)}><DialogContent className="menu-theme max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
       {sandwichBuilder&&<><DialogHeader><DialogTitle className="font-menu-display text-3xl">Complete seu {sandwichBuilder.name}</DialogTitle><DialogDescription>Acrescente acompanhamentos e porções extras, se desejar.</DialogDescription></DialogHeader>
-        <div className="space-y-3">{data.extras.map((extra)=>{const quantity=extraQuantities[extra.id]??0;return <div key={extra.id} className="flex items-center gap-3 rounded-xl border p-3"><div className="min-w-0 flex-1"><p className="font-bold">{extra.name}</p><p className="text-sm text-muted-foreground">+ {money(extra.price_cents)} cada</p></div><Button variant="outline" size="icon" aria-label={`Diminuir ${extra.name}`} disabled={quantity===0} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:Math.max(0,quantity-1)}))}><Minus/></Button><span className="w-6 text-center font-bold">{quantity}</span><Button variant="outline" size="icon" aria-label={`Aumentar ${extra.name}`} disabled={quantity===5} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:quantity+1}))}><Plus/></Button></div>})}</div>
+        <div className="space-y-3">{sandwichExtras.map((extra)=>{const quantity=extraQuantities[extra.id]??0;return <div key={extra.id} className="flex items-center gap-3 rounded-xl border p-3"><div className="min-w-0 flex-1"><p className="font-bold">{extra.name}</p><p className="text-sm text-muted-foreground">+ {money(extra.price_cents)} cada</p></div><Button variant="outline" size="icon" aria-label={`Diminuir ${extra.name}`} disabled={quantity===0} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:Math.max(0,quantity-1)}))}><Minus/></Button><span className="w-6 text-center font-bold">{quantity}</span><Button variant="outline" size="icon" aria-label={`Aumentar ${extra.name}`} disabled={quantity===5} onClick={()=>setExtraQuantities((current)=>({...current,[extra.id]:quantity+1}))}><Plus/></Button></div>})}</div>
         <div><Label htmlFor="sandwich-notes">Observação</Label><Textarea id="sandwich-notes" value={itemNotes} onChange={(event)=>setItemNotes(event.target.value)} placeholder="Ex.: sem cebola" className="mt-2" maxLength={240}/></div>
         <div className="flex items-center justify-between border-t pt-4"><strong className="text-xl">{money(sandwichBuilder.price_cents+Object.entries(extraQuantities).reduce((sum,[id,quantity])=>sum+(data.extras.find((extra)=>extra.id===id)?.price_cents??0)*quantity,0))}</strong><Button variant="pos" size="touch" onClick={()=>{const extras=Object.entries(extraQuantities).filter(([,quantity])=>quantity>0).map(([id,quantity])=>({id,quantity}));const names=extras.map((entry)=>`${entry.quantity}× ${data.extras.find((extra)=>extra.id===entry.id)?.name??"Extra"}`);addItem(sandwichBuilder,[],names,itemNotes,extras);setSandwichBuilder(null);}}>Adicionar ao carrinho</Button></div>
+      </>}
+    </DialogContent></Dialog>
+
+    <Dialog open={Boolean(extraPicker)} onOpenChange={(open)=>!open&&setExtraPicker(null)}><DialogContent className="menu-theme max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+      {extraPicker&&<><DialogHeader><DialogTitle className="font-menu-display text-3xl">Extra {extraPicker.name}</DialogTitle><DialogDescription>Escolha em qual lanche incluir este extra (+ {money(extraPicker.price_cents)}).</DialogDescription></DialogHeader>
+        <div className="grid gap-2">{sandwiches.map((item)=><Button key={item.id} variant="outline" className="justify-between gap-3 px-4 py-3 text-base" onClick={()=>{addItem(item,[],[extraPicker.name],"",[{id:extraPicker.id,quantity:1}]);setExtraPicker(null);}}><span className="min-w-0 truncate text-left">{item.name}</span><strong className="shrink-0">{money(item.price_cents+extraPicker.price_cents)}</strong></Button>)}</div>
       </>}
     </DialogContent></Dialog>
 
@@ -199,6 +219,8 @@ export function OrderingMenu({ data }: { data: MenuData }) {
 function MosaicTile({src,alt,label}:{src:string;alt:string;label:string}) { return <div className="group relative overflow-hidden rounded-md"><img src={src} alt={alt} width={912} height={912} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"/><div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-transparent to-transparent"/><p className="absolute inset-x-0 bottom-0 p-3 font-menu-display text-base font-bold text-primary-foreground sm:p-6 sm:text-2xl">{label}</p></div> }
 function SectionTitle({step,script,title,inverse=false}:{step:string;script:string;title:string;inverse?:boolean}) { return <div className="flex items-end gap-4"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary font-menu-display text-lg font-bold text-secondary-foreground">{step}</span><div><p className={`font-menu-body text-sm font-bold uppercase ${inverse?"text-secondary":"text-accent"}`}>{script}</p><h2 className={`font-menu-display text-4xl font-bold sm:text-5xl ${inverse?"text-primary-foreground":""}`}>{title}</h2></div></div> }
 function ProductCard({item,onAdd,action,dark=false}:{item:MenuItem;onAdd:()=>void;action:string;dark?:boolean}) { const [imageFailed,setImageFailed]=useState(false); const showImage=Boolean(item.image_src)&&!imageFailed; return <article className={`flex min-h-64 overflow-hidden rounded-md border ${dark?"border-primary-foreground/15 bg-primary-foreground/5":"border-foreground/10 bg-card shadow-lg"}`}><div className="flex w-full flex-col"><div className={`relative aspect-[4/3] overflow-hidden ${dark?"bg-primary-foreground/10":"bg-muted"}`}>{showImage?<img src={item.image_src ?? undefined} alt={item.name} loading="lazy" className="h-full w-full object-cover" onError={()=>setImageFailed(true)}/>:<div className="grid h-full place-items-center px-6 text-center"><div><ShoppingBasket className={`mx-auto size-9 ${dark?"text-primary-foreground/35":"text-muted-foreground"}`}/><p className={`mt-2 text-xs font-semibold ${dark?"text-primary-foreground/55":"text-muted-foreground"}`}>Foto em breve</p></div></div>}</div><div className="flex flex-1 flex-col p-6"><h3 className="font-menu-display text-2xl font-bold">{item.name}</h3><p className={`mt-3 flex-1 text-sm leading-relaxed ${dark?"text-primary-foreground/65":"text-muted-foreground"}`}>{item.description||"Descrição em breve."}</p><div className="mt-5 flex items-center justify-between gap-3"><strong className={`text-xl ${dark?"text-secondary":"text-primary"}`}>{money(item.price_cents)}</strong><Button variant={dark?"secondary":"pos"} onClick={onAdd}><Plus/>{action}</Button></div></div></div></article> }
+function ExtraListItem({extra,onAdd}:{extra:ExtraItem;onAdd:()=>void}){const [failed,setFailed]=useState(false);return <article className="group flex min-h-28 overflow-hidden rounded-md border bg-card transition-shadow hover:shadow-md"><div className="w-24 shrink-0 bg-muted">{extra.image_src&&!failed?<img src={extra.image_src} alt={extra.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" onError={()=>setFailed(true)}/>:<div className="grid h-full place-items-center text-muted-foreground"><ShoppingBasket className="size-7"/></div>}</div><div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4"><div className="min-w-0 flex-1"><h4 className="font-menu-display text-base font-bold">{extra.name}</h4><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{extra.description||"Descrição em breve."}</p><strong className="mt-2 block text-primary">+ {money(extra.price_cents)}</strong></div><Button variant="pos" size="icon" aria-label={`Adicionar ${extra.name} a um lanche`} onClick={onAdd} className="shrink-0"><Plus/></Button></div></article>}
+
 function OptionListItem({option,quantity,onAdd}:{option:MenuData["options"][number];quantity:number;onAdd:()=>void}){const [failed,setFailed]=useState(false);return <article className="group flex min-h-28 overflow-hidden rounded-md border bg-card transition-shadow hover:shadow-md"><div className="w-28 shrink-0 bg-muted sm:w-36">{option.image_src&&!failed?<img src={option.image_src} alt={option.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" onError={()=>setFailed(true)}/>:<div className="grid h-full place-items-center text-muted-foreground"><ShoppingBasket className="size-7"/></div>}</div><div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4"><div className="min-w-0 flex-1"><h4 className="font-menu-display text-base font-bold">{option.name}</h4><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{option.description||"Descrição em breve."}</p><strong className="mt-2 block text-primary">{money(option.price_cents)}</strong></div><div className="flex shrink-0 flex-col items-center gap-1"><Button variant="pos" size="icon" aria-label={`Adicionar ${option.name}`} onClick={onAdd}><Plus/></Button>{quantity>0&&<span className="text-xs font-extrabold text-primary">{quantity}×</span>}</div></div></article>}
 function Choice({active,onClick,children}:{active:boolean;onClick:()=>void;children:ReactNode}) { return <Button type="button" variant={active?"pos":"outline"} className="h-auto min-h-12 whitespace-normal px-4 py-3 text-left" onClick={onClick}>{active&&<Check/>}{children}</Button> }
 function Field({label,name,type="text",required=false,placeholder,defaultValue,pattern}:{label:string;name:string;type?:string;required?:boolean;placeholder?:string;defaultValue?:string;pattern?:string}) { return <div><Label htmlFor={name}>{label}</Label><Input id={name} name={name} type={type} required={required} placeholder={placeholder} defaultValue={defaultValue} pattern={pattern} className="mt-2 h-11"/></div> }

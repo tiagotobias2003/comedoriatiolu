@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { extraFitsCategory, extraTargets } from "./extra-rules";
+import { extraFitsCategory, extraTargets, extrasForCategory } from "./extra-rules";
 
 describe("extraFitsCategory", () => {
   test("extra de bebida é aceito em bebidas", () => {
@@ -26,5 +26,25 @@ describe("extraFitsCategory", () => {
 
   test("destino desconhecido é recusado", () => {
     expect(extraFitsCategory("outro", "bebida")).toBe(false);
+  });
+});
+
+describe("extrasForCategory", () => {
+  const extras = [
+    { id: "bacon", applies_to: "sanduiche" },
+    { id: "limao", applies_to: "bebida" },
+    { id: "seringa", applies_to: "outro" },
+  ];
+
+  test("lista dos lanches mantém somente extras de lanche", () => {
+    expect(extrasForCategory(extras, "sanduiche").map((extra) => extra.id)).toEqual(["bacon"]);
+  });
+
+  test("lista das bebidas mantém somente extras de bebida", () => {
+    expect(extrasForCategory(extras, "bebida").map((extra) => extra.id)).toEqual(["limao"]);
+  });
+
+  test("categoria sem extras fica vazia", () => {
+    expect(extrasForCategory(extras, "prato")).toEqual([]);
   });
 });

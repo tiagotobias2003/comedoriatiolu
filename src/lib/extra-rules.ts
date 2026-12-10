@@ -9,3 +9,7 @@ export const extraTargetLabels: Record<ExtraTarget, string> = {
 export function extraFitsCategory(appliesTo: string, category: string): boolean {
   return (extraTargets as readonly string[]).includes(appliesTo) && appliesTo === category;
 }
+
+export function extrasForCategory<T extends { applies_to: string }>(extras: T[], category: string): T[] {
+  return extras.filter((extra) => extraFitsCategory(extra.applies_to, category));
+}

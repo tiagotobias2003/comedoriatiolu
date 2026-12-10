@@ -75,7 +75,7 @@ export const getPublicMenu = createServerFn({ method: "GET" }).handler(async () 
     client.from("menu_items").select("id,slug,name,description,image_url,category,price_cents,included_sides,protein_group,available,display_order,featured").eq("available", true).order("display_order"),
     client.from("menu_options").select("id,slug,name,description,image_url,option_group,price_cents,available,display_order").eq("available", true).order("display_order"),
     client.from("delivery_neighborhoods").select("id,name,fee_cents,available,display_order").eq("available", true).order("display_order"),
-    client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order").eq("available", true).order("display_order"),
+    client.from("sandwich_extras").select("id,slug,name,description,image_url,price_cents,available,display_order,applies_to").eq("available", true).order("display_order"),
     client.from("restaurant_units").select("id,name,neighborhood,address,phone").eq("active",true).order("name"),
   ]);
   const error = items.error ?? options.error ?? neighborhoods.error ?? extras.error ?? units.error;

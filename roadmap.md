@@ -32,3 +32,4 @@
 - [x] Modo sem internet: sistema abre offline (site publicado), vendas de balcão guardadas com comanda OFFLINE e envio automático sem duplicar; cozinha mostra últimos pedidos — não testado com internet desligada no site publicado
 - [x] Botão "Confirmar pedido" no assistente: abre a conferência de pagamento do operador e permite desfazer os itens do assistente — validado no navegador com pedido de teste
 - [x] Balcão: painel "Venda atual" movido para logo abaixo do Assistente de pedidos, com o cardápio depois — conferido no navegador
+- [x] Extras dos lanches no cardápio público: seção listada com foto e preço, escolha do lanche e inclusão no carrinho — validado no navegador; seção oculta quando não há lanche ativo
