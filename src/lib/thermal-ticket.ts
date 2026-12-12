@@ -17,6 +17,9 @@ export type TicketOrder = {
   subtotal_cents: number;
   delivery_fee_cents: number;
   total_cents: number;
+  discount_cents?: number;
+  coupon_code?: string | null;
+  promotion_name?: string | null;
   change_for_cents: number | null;
   items: { item_name: string; quantity: number; unit_price_cents: number; notes: string; selections: unknown }[];
   payments: { payment_method: string; amount_cents: number }[];
@@ -77,13 +80,16 @@ export function buildTicketLines(order: TicketOrder): string[] {
   out.push(sep);
   if (order.notes) out.push(...wrap("Obs. pedido: " + order.notes), sep);
   out.push(...row("Subtotal", brl(order.subtotal_cents)));
+  if (order.discount_cents) out.push(...row("Desconto", "- " + brl(order.discount_cents)));
+  if (order.coupon_code) out.push(...wrap("Cupom: " + order.coupon_code));
+  if (order.promotion_name) out.push(...wrap("Promocao: " + order.promotion_name));
   if (order.delivery_fee_cents) out.push(...row("Taxa entrega", brl(order.delivery_fee_cents)));
   out.push(...row("TOTAL", brl(order.total_cents)));
   if (order.payments.length) for (const p of order.payments) out.push(...row(paymentNames[p.payment_method] ?? p.payment_method, brl(p.amount_cents)));
   else out.push(...row("Pagamento", paymentNames[order.payment_method] ?? order.payment_method));
   const change = ticketChange(order);
   if (change) out.push(...row("Troco para", brl(order.change_for_cents ?? 0)), ...row("TROCO", brl(change)));
-  out.push(sep, "Obrigado pela preferencia!");
+  out.push(sep, "COMPROVANTE NAO FISCAL", "Obrigado pela preferencia!");
   return out;
 }
 

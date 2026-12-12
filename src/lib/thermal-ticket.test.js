@@ -15,3 +15,13 @@ test("troco só existe quando o valor para troco supera o total",()=>{
   expect(ticketChange({change_for_cents:5000,total_cents:3500})).toBe(1500);
   expect(ticketChange({change_for_cents:null,total_cents:3500})).toBe(0);
 });
+
+test("comprovante com desconto preserva valor líquido e troco", () => {
+ const discounted={...order,discount_cents:1000,coupon_code:'TL-8K3P',promotion_name:'Desconto de Natal',total_cents:2500};
+ const lines=buildTicketLines(discounted),text=lines.join('\n');
+ expect(text).toContain('- R$ 10,00');
+ expect(text).toContain('Cupom: TL-8K3P');
+ expect(text).toContain('TOTAL                   R$ 25,00');
+ expect(ticketChange(discounted)).toBe(2500);
+ for(const line of lines) expect(line.length).toBeLessThanOrEqual(TICKET_COLUMNS);
+});

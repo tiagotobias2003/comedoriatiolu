@@ -24,6 +24,7 @@ export function OrderApproval(){
       <ul className="mt-2 text-sm">{order.items.map((item:any,i:number)=><li key={i}>{item.quantity}× {item.item_name}</li>)}</ul>
       {order.fulfillment_type==="delivery"&&<p className="mt-1 text-xs text-muted-foreground">{[order.address,order.address_number,order.neighborhood].filter(Boolean).join(", ")}</p>}
       <div className="mt-2 flex justify-between text-sm"><span>Total</span><strong>{money(order.total_cents)}</strong></div>
+      {order.coupon_code && <p className="mt-2 text-sm font-bold text-primary">Cupom {order.coupon_code} · Desconto {money(order.discount_cents ?? 0)}</p>}
       {change>0&&<div className="flex justify-between text-sm"><span>Troco</span><strong className="text-accent">{money(change)}</strong></div>}
       <div className="mt-3 flex gap-2"><Button variant="pos" className="flex-1" disabled={mutation.isPending} onClick={()=>{print(order);mutation.mutate(order);}}><Check/>Aprovar e imprimir</Button><Button variant="outline" size="icon" aria-label="Reimprimir comanda" onClick={()=>print(order)}><Printer/></Button></div>
     </article>})}</div>}

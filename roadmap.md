@@ -34,3 +34,7 @@
 - [x] Balcão: painel "Venda atual" movido para logo abaixo do Assistente de pedidos, com o cardápio depois — conferido no navegador
 - [x] Extras dos lanches no cardápio público: seção listada com foto e preço, escolha do lanche e inclusão no carrinho — validado no navegador; seção oculta quando não há lanche ativo
 - [x] Balcão: "Clientes nas promoções" reduzido à busca por nome, WhatsApp ou código da promoção — lista permanente retirada e busca por código validada no navegador
+
+- [ ] Promoções: edição de limite, validade, código e desconto; cupons individuais e resgate único
+- [ ] Desconto automático no carrinho e comprovante térmico com valores líquidos
+- [ ] Verificar promoções, carrinho, resgate e impressão

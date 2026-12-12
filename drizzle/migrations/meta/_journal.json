@@ -141,6 +141,13 @@
       "when": 1796231429437,
       "tag": "0019_promotion_images",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797083556969,
+      "tag": "0020_promotion_coupons_and_discounts",
+      "breakpoints": true
     }
   ]
 }

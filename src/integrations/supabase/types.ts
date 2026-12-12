@@ -413,12 +413,14 @@ export type Database = {
           cash_session_id: string | null
           change_for_cents: number | null
           client_sale_id: string | null
+          coupon_code: string | null
           created_at: string
           customer_id: string | null
           customer_name: string
           customer_phone: string
           delivery_driver_id: string | null
           delivery_fee_cents: number
+          discount_cents: number
           fulfillment_type: string
           id: string
           neighborhood_id: string | null
@@ -427,6 +429,7 @@ export type Database = {
           order_number: number
           order_source: string
           payment_method: string
+          promotion_name: string | null
           ready_at: string | null
           status: string
           subtotal_cents: number
@@ -445,12 +448,14 @@ export type Database = {
           cash_session_id?: string | null
           change_for_cents?: number | null
           client_sale_id?: string | null
+          coupon_code?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name: string
           customer_phone: string
           delivery_driver_id?: string | null
           delivery_fee_cents?: number
+          discount_cents?: number
           fulfillment_type: string
           id?: string
           neighborhood_id?: string | null
@@ -459,6 +464,7 @@ export type Database = {
           order_number?: never
           order_source?: string
           payment_method: string
+          promotion_name?: string | null
           ready_at?: string | null
           status?: string
           subtotal_cents: number
@@ -476,12 +482,14 @@ export type Database = {
           cash_session_id?: string | null
           change_for_cents?: number | null
           client_sale_id?: string | null
+          coupon_code?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name?: string
           customer_phone?: string
           delivery_driver_id?: string | null
           delivery_fee_cents?: number
+          discount_cents?: number
           fulfillment_type?: string
           id?: string
           neighborhood_id?: string | null
@@ -490,6 +498,7 @@ export type Database = {
           order_number?: never
           order_source?: string
           payment_method?: string
+          promotion_name?: string | null
           ready_at?: string | null
           status?: string
           subtotal_cents?: number
@@ -561,6 +570,62 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      promotion_coupons: {
+        Row: {
+          code: string
+          created_at: string
+          customer_id: string
+          id: string
+          order_id: string | null
+          promotion_id: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          order_id?: string | null
+          promotion_id: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          order_id?: string | null
+          promotion_id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_coupons_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "promotion_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_coupons_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_coupons_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       promotion_customers: {
         Row: {
@@ -640,29 +705,44 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          custom_code: string | null
           description: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
           id: string
           image_path: string | null
           name: string
+          participant_limit: number | null
           token: string
         }
         ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
+          custom_code?: string | null
           description?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
           id?: string
           image_path?: string | null
           name: string
+          participant_limit?: number | null
           token?: string
         }
         Update: {
           active?: boolean
           created_at?: string
+          custom_code?: string | null
           description?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
           id?: string
           image_path?: string | null
           name?: string
+          participant_limit?: number | null
           token?: string
         }
         Relationships: []
@@ -914,6 +994,17 @@ export type Database = {
       is_promotion_image: { Args: { _path: string }; Returns: boolean }
       is_public_menu_image: { Args: { _name: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      issue_promotion_coupon: {
+        Args: {
+          _address: string
+          _email: string
+          _name: string
+          _phone: string
+          _token: string
+          _visit_id: string
+        }
+        Returns: string
+      }
       manage_employee_access: {
         Args: {
           _role: string
@@ -922,6 +1013,41 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      place_online_order: {
+        Args: { _items: Json; _order: Json }
+        Returns: {
+          order_number: number
+          total_cents: number
+          tracking_token: string
+        }[]
+      }
+      promotion_contact_name: { Args: { _name: string }; Returns: string }
+      public_promotion_details: {
+        Args: { _token: string }
+        Returns: {
+          active: boolean
+          custom_code: string
+          description: string
+          discount_type: string
+          discount_value: number
+          expires_at: string
+          name: string
+          participant_count: number
+          participant_limit: number
+        }[]
+      }
+      quote_promotion_coupon: {
+        Args: {
+          _code: string
+          _name: string
+          _phone: string
+          _subtotal: number
+        }
+        Returns: {
+          discount_cents: number
+          promotion_name: string
+        }[]
       }
       read_public_promotion: {
         Args: { _token: string }
@@ -940,6 +1066,10 @@ export type Database = {
           _reason: string
           _unit_cost_cents: number
         }
+        Returns: undefined
+      }
+      redeem_counter_coupon: {
+        Args: { _id: string; _operator: string }
         Returns: undefined
       }
       register_promotion_customer: {

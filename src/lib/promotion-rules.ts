@@ -5,8 +5,13 @@ export const promotionSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome da promoção.').max(100),
   description: z.string().trim().max(1000),
   active: z.boolean(),
+  custom_code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,16}$/, 'Use de 2 a 16 letras, números ou hífens.').nullable().default(null),
+  participant_limit: z.number().int().positive().max(1000000).nullable().default(null),
+  expires_at: z.string().datetime({ offset: true }).nullable().default(null),
+  discount_type: z.enum(['fixed', 'percent']).default('fixed'),
+  discount_value: z.number().int().min(0).max(1000000).default(0),
   image_path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/).nullable().optional(),
-}).strict();
+}).strict().refine(v => v.discount_type !== 'percent' || v.discount_value <= 100, 'O desconto percentual não pode superar 100%.');
 
 export const promotionTokenSchema = z.object({ token: z.string().uuid() }).strict();
 export const promotionContactSchema = z.object({
@@ -34,3 +39,18 @@ export function promotionParticipantFilter(search: string) {
     ? { field: 'phone' as const, value: digits.length === 11 ? `55${digits}` : digits }
     : { field: 'name' as const, value: trimmed.replace(/[%_\\]/g, '') };
 }
+export function promotionDiscount(subtotal: number, type: 'fixed' | 'percent', value: number) {
+  return Math.min(subtotal, type === 'percent' ? Math.round(subtotal * value / 100) : value);
+}
+export function promotionAvailability(active: boolean, expiresAt: string | null, limit: number | null, count: number, now = Date.now()) {
+  if (!active) return 'Encerrada';
+  if (expiresAt && Date.parse(expiresAt) <= now) return 'Expirada';
+  if (limit !== null && count >= limit) return 'Vagas esgotadas';
+  return 'Ativa';
+}
+export const couponQuoteSchema = z.object({
+  code: z.string().trim().toUpperCase().min(3).max(50),
+  name: promotionContactSchema.shape.name,
+  phone: promotionContactSchema.shape.phone,
+  subtotal: z.number().int().min(0).max(10000000),
+}).strict();

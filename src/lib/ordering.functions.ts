@@ -21,6 +21,7 @@ const cartItemSchema = z.object({
 });
 
 const createOrderSchema = z.object({
+  couponCode: z.string().trim().toUpperCase().max(50).nullable().default(null),
   tableId: z.string().uuid().nullable().default(null),
   customerName: z.string().trim().min(2).max(100),
   customerPhone: z.string().trim().max(24).refine((v)=>{const d=v.replace(/\D/g,"");return d.length>=10&&d.length<=13;},"Informe um WhatsApp válido com DDD."),
@@ -160,10 +161,11 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       if (!neighborhood) throw new Error("Bairro indisponível para entrega.");
       deliveryFee = neighborhood.fee_cents;
     }
-    if (data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
+    if (!data.couponCode && data.paymentMethod === "cash" && data.changeForCents !== null && data.changeForCents < subtotal + deliveryFee) throw new Error("O valor para troco deve cobrir o total.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     assertOrderingOpen();
-    const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
+    const { data: placed, error: orderError } = await supabaseAdmin.rpc("place_online_order", { _order: {
+      coupon_code: data.couponCode,
       unit_id:unitId,customer_id:customerId,table_id:table?.id??null,table_label:table?.label??null,
       customer_name: data.customerName,
       customer_phone: data.customerPhone,
@@ -178,22 +180,14 @@ export const createPublicOrder = createServerFn({ method: "POST" })
       subtotal_cents: subtotal,
       delivery_fee_cents: deliveryFee,
       total_cents: subtotal + deliveryFee,
-    }).select("id,order_number,total_cents,tracking_token").single();
-    if (orderError || !order) throw new Error("Não foi possível registrar o pedido.");
+    }, _items: pricedItems.map(item => ({
+      menu_item_id: item.menuItem.id, item_name: item.menuItem.name,
+      quantity: item.quantity, unit_price_cents: item.unitPriceCents,
+      selections: item.selections as Json[], notes: item.notes,
+    })) });
+    const order = placed?.[0];
+    if (orderError || !order) throw new Error(orderError?.message ?? "Não foi possível registrar o pedido.");
     if (customerId) { const { data: profile } = await supabaseAdmin.from("profiles").select("phone").eq("id", customerId).maybeSingle(); if (profile && !profile.phone?.trim()) await supabaseAdmin.from("profiles").update({ phone: data.customerPhone }).eq("id", customerId); }
-    const { error: itemsError } = await supabaseAdmin.from("order_items").insert(pricedItems.map((item) => ({
-      order_id: order.id,
-      menu_item_id: item.menuItem.id,
-      item_name: item.menuItem.name,
-      quantity: item.quantity,
-      unit_price_cents: item.unitPriceCents,
-      selections: item.selections as Json[],
-      notes: item.notes,
-    })));
-    if (itemsError) {
-      await supabaseAdmin.from("orders").delete().eq("id", order.id);
-      throw new Error("Não foi possível salvar os itens do pedido.");
-    }
     return { orderNumber: order.order_number, totalCents: order.total_cents, token: order.tracking_token };
   });
 

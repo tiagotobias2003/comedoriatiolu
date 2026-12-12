@@ -101,7 +101,7 @@ export const createCounterSale=createServerFn({method:"POST"}).middleware([requi
 export const getOrdersForApproval=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
   await employeeAccess(context,'counter');
   const {data,error}=await context.supabase.from("orders")
-    .select("id,order_number,created_at,customer_name,customer_phone,fulfillment_type,order_source,payment_method,notes,address,address_number,address_complement,subtotal_cents,delivery_fee_cents,total_cents,change_for_cents,status,delivery_neighborhoods(name),order_items(item_name,quantity,unit_price_cents,notes,selections),order_payments(payment_method,amount_cents)")
+    .select("id,order_number,created_at,customer_name,customer_phone,fulfillment_type,order_source,payment_method,notes,address,address_number,address_complement,subtotal_cents,delivery_fee_cents,total_cents,discount_cents,coupon_code,promotion_name,change_for_cents,status,delivery_neighborhoods(name),order_items(item_name,quantity,unit_price_cents,notes,selections),order_payments(payment_method,amount_cents)")
     .eq("status","received").order("created_at",{ascending:true}).limit(50);
   if(error)throw new Error("Não foi possível carregar os pedidos para aprovação.");
   return (data??[]).map(({delivery_neighborhoods,order_items,order_payments,...order}:any)=>({...order,neighborhood:delivery_neighborhoods?.name??null,items:order_items??[],payments:order_payments??[]}));

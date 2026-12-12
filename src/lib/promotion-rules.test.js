@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { promotionSchema, promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion, promotionParticipantFilter } from './promotion-rules';
+import { promotionSchema, promotionContactSchema, promotionRegistrationSchema, canRegisterPromotion, promotionParticipantFilter, promotionDiscount, promotionAvailability } from './promotion-rules';
 const contact = {name:'Cliente Teste',address:'Rua de teste, 10',phone:'(82) 99999-1234',email:''};
 test('balcão identifica participante pelo mesmo WhatsApp cadastrado na promoção', () => {
   expect(promotionParticipantFilter('(82) 99999-1234')).toEqual({ field: 'phone', value: '5582999991234' });
@@ -36,4 +36,28 @@ test('cadastro não aceita permissões ou ausência de consentimento', () => {
   const input={...contact,token:'11111111-1111-4111-8111-111111111111',visitId:'22222222-2222-4222-8222-222222222222',consent:true};
   expect(promotionRegistrationSchema.safeParse({...input,role:'admin'}).success).toBe(false);
   expect(promotionRegistrationSchema.safeParse({...input,consent:false}).success).toBe(false);
+});
+test('desconto fixo abate reais sem alterar a entrega', () => {
+  expect(4900 + 600 - promotionDiscount(4900, 'fixed', 1000)).toBe(4500);
+});
+test('desconto percentual incide sobre produtos e arredonda em centavos', () => {
+  expect(promotionDiscount(4900, 'percent', 10)).toBe(490);
+  expect(promotionDiscount(999, 'percent', 15)).toBe(150);
+});
+test('desconto não gera subtotal negativo', () => expect(promotionDiscount(500, 'fixed', 1000)).toBe(500));
+test('limite de participantes bloqueia somente novas vagas', () => {
+  expect(promotionAvailability(true, null, 50, 49)).toBe('Ativa');
+  expect(promotionAvailability(true, null, 50, 50)).toBe('Vagas esgotadas');
+  expect(promotionAvailability(true, null, null, 100)).toBe('Ativa');
+});
+test('validade encerra no instante limite', () => {
+  const expiry='2026-12-31T23:59:00-03:00';
+  expect(promotionAvailability(true, expiry, null, 0, Date.parse(expiry)-1)).toBe('Ativa');
+  expect(promotionAvailability(true, expiry, null, 0, Date.parse(expiry))).toBe('Expirada');
+});
+test('código personalizado normaliza e não aceita porcentagem acima de 100', () => {
+  const promotion={name:'Natal',description:'',active:true};
+  expect(promotionSchema.parse({...promotion,custom_code:'natal10'}).custom_code).toBe('NATAL10');
+  expect(promotionSchema.safeParse({...promotion,participant_limit:0}).success).toBe(false);
+  expect(promotionSchema.safeParse({...promotion,discount_type:'percent',discount_value:101}).success).toBe(false);
 });
