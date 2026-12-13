@@ -38,3 +38,4 @@
 - [ ] Promoções: edição de limite, validade, código e desconto; cupons individuais e resgate único
 - [ ] Desconto automático no carrinho e comprovante térmico com valores líquidos
 - [ ] Verificar promoções, carrinho, resgate e impressão
+- [x] Cupons nos dados de Acessos e consulta protegida “Meus códigos promocionais” no carrinho — consulta, aplicação e rejeição de código inválido verificadas no navegador; 87 testes passaram

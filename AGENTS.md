@@ -34,3 +34,5 @@
 - Promotion images use private Storage with owner-scoped approved-admin uploads and signed reads limited to promotion-linked files; upload on save and roll back new files when saving fails to avoid orphaned media.
 - Counter promotion notices are a search-only tool (client name, WhatsApp, or promotion code) with no standing participant list, reading only completed registrations through a paginated counter-authorized server function that exposes name, phone, promotion and registration time without widening administrative customer RLS.
 - Public checkout hours use one timezone-aware shared rule for the countdown and server checks at request entry and before order insertion; staff counter sales remain independent of public ordering hours.
+- My-coupon lookup requires possession of an existing coupon plus matching normalized name and WhatsApp before privileged reads; phone/name alone are not proof of ownership. Return coupon-only DTOs, never contacts or order details.
+- Administrative promotion access rows join coupons by promotion and customer within the existing paginated access query, preserving admin-only authorization.

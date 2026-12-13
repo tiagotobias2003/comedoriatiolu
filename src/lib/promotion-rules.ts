@@ -54,3 +54,15 @@ export const couponQuoteSchema = z.object({
   phone: promotionContactSchema.shape.phone,
   subtotal: z.number().int().min(0).max(10000000),
 }).strict();
+
+export const myCouponsSchema = couponQuoteSchema.omit({ subtotal: true });
+export function matchesPromotionContact(storedName: string, storedPhone: string, name: string, phone: string) {
+  const normalize = (v: string) => v.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+  return normalize(storedName) === normalize(name) && storedPhone === phone;
+}
+export function couponStatus(redeemedAt: string | null, active: boolean, expiresAt: string | null, now = Date.now()) {
+  if (redeemedAt) return 'Já utilizado';
+  if (!active) return 'Promoção encerrada';
+  if (expiresAt && Date.parse(expiresAt) <= now) return 'Expirado';
+  return 'Válido';
+}

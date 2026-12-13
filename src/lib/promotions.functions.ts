@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
-import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion, promotionParticipantFilter, couponQuoteSchema } from './promotion-rules';
+import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion, promotionParticipantFilter, couponQuoteSchema, myCouponsSchema, matchesPromotionContact, couponStatus } from './promotion-rules';
 
 function publicClient() {
   const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
@@ -85,7 +85,10 @@ export const getPromotionVisits = createServerFn({ method: 'POST' }).middleware(
   await employeeAccess(context, 'administration');
   const result = await context.supabase.from('promotion_visits').select('id,accessed_at,registered_at,active_at_access,promotion_customers(id,name,phone,email,address)', { count: 'exact' }).eq('promotion_id', data.promotionId).order('accessed_at', { ascending: false }).order('id').range(data.page * 50, data.page * 50 + 49);
   if (result.error) throw new Error('Não foi possível carregar os acessos.');
-  return { visits: result.data ?? [], count: result.count ?? 0 };
+  const ids = (result.data ?? []).flatMap(v => v.promotion_customers ? [v.promotion_customers.id] : []);
+  const coupons = ids.length ? await context.supabase.from('promotion_coupons').select('customer_id,code,redeemed_at').eq('promotion_id', data.promotionId).in('customer_id', ids) : null;
+  if (coupons?.error) throw new Error('Não foi possível carregar os códigos dos acessos.');
+  return { visits: (result.data ?? []).map(v => ({ ...v, coupon: coupons?.data?.find(c => c.customer_id === v.promotion_customers?.id) ?? null })), count: result.count ?? 0 };
 });
 export const getPromotionCustomers = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => z.object({ search: z.string().trim().max(100), page: z.number().int().min(0).max(100000) }).parse(i)).handler(async ({ context, data }) => {
   await employeeAccess(context, 'administration');
@@ -133,6 +136,17 @@ export const quotePromotionCoupon = createServerFn({ method: 'POST' })
     const result = await supabaseAdmin.rpc('quote_promotion_coupon', { _code: data.code, _name: data.name, _phone: data.phone, _subtotal: data.subtotal });
     if (result.error || !result.data?.[0]) throw new Error(result.error?.message ?? 'Código indisponível.');
     return { code: data.code, discountCents: result.data[0].discount_cents, promotionName: result.data[0].promotion_name };
+  });
+export const getMyPromotionCoupons = createServerFn({ method: 'POST' })
+  .inputValidator(i => myCouponsSchema.parse(i))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // A possessed coupon is the bearer proof; name/phone alone must never reveal codes.
+    const proof = await supabaseAdmin.from('promotion_coupons').select('customer_id,promotion_customers!inner(name,phone)').eq('code', data.code).maybeSingle();
+    if (proof.error || !proof.data || !matchesPromotionContact(proof.data.promotion_customers.name, proof.data.promotion_customers.phone, data.name, data.phone)) throw new Error('Confira o código recebido, seu nome e WhatsApp do cadastro.');
+    const result = await supabaseAdmin.from('promotion_coupons').select('code,redeemed_at,created_at,promotions!inner(name,active,expires_at,discount_type,discount_value)').eq('customer_id', proof.data.customer_id).order('created_at', { ascending: false }).limit(100);
+    if (result.error) throw new Error('Não foi possível consultar seus códigos.');
+    return (result.data ?? []).map(c => ({ code: c.code, redeemedAt: c.redeemed_at, promotionName: c.promotions.name, expiresAt: c.promotions.expires_at, discountType: c.promotions.discount_type, discountValue: c.promotions.discount_value, status: couponStatus(c.redeemed_at, c.promotions.active, c.promotions.expires_at) }));
   });
 export const redeemCounterCoupon = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(i => z.object({ id: z.string().uuid() }).strict().parse(i))

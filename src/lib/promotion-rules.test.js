@@ -61,3 +61,23 @@ test('código personalizado normaliza e não aceita porcentagem acima de 100', (
   expect(promotionSchema.safeParse({...promotion,participant_limit:0}).success).toBe(false);
   expect(promotionSchema.safeParse({...promotion,discount_type:'percent',discount_value:101}).success).toBe(false);
 });
+
+test('consulta de cupons exige código, nome e WhatsApp válidos', async () => {
+  const { myCouponsSchema } = await import('./promotion-rules');
+  expect(myCouponsSchema.safeParse({code:'',name:'Cliente',phone:'(82) 99999-1234'}).success).toBe(false);
+  expect(myCouponsSchema.safeParse({code:'TL-ABCD2345',name:'',phone:'(82) 99999-1234'}).success).toBe(false);
+  expect(myCouponsSchema.safeParse({code:'TL-ABCD2345',name:'Cliente',phone:'123'}).success).toBe(false);
+});
+test('consulta compara nome normalizado e telefone exato do titular', async () => {
+  const { matchesPromotionContact } = await import('./promotion-rules');
+  expect(matchesPromotionContact('José Silva','5582999991234',' JOSE  SILVA ','5582999991234')).toBe(true);
+  expect(matchesPromotionContact('José Silva','5582999991234','Outra Pessoa','5582999991234')).toBe(false);
+  expect(matchesPromotionContact('José Silva','5582999991234','José Silva','5582999990000')).toBe(false);
+});
+test('cupom distingue válidos, utilizados, expirados e encerrados', async () => {
+  const { couponStatus } = await import('./promotion-rules');
+  expect(couponStatus(null,true,null)).toBe('Válido');
+  expect(couponStatus('2026-12-12',false,'2026-12-12')).toBe('Já utilizado');
+  expect(couponStatus(null,true,'2026-12-12',Date.parse('2026-12-13'))).toBe('Expirado');
+  expect(couponStatus(null,false,null)).toBe('Promoção encerrada');
+});
