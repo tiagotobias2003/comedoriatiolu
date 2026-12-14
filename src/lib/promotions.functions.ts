@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
-import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion, promotionParticipantFilter, couponQuoteSchema, myCouponsSchema, matchesPromotionContact, couponStatus } from './promotion-rules';
+import { promotionSchema, promotionTokenSchema, promotionRegistrationSchema, promotionContactEditSchema, canRegisterPromotion, promotionParticipantFilter, couponQuoteSchema, myCouponsSchema, couponRecoverySchema, matchesPromotionContact, couponStatus } from './promotion-rules';
 
 function publicClient() {
   const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
@@ -156,4 +156,40 @@ export const redeemCounterCoupon = createServerFn({ method: 'POST' }).middleware
     const result = await supabaseAdmin.rpc('redeem_counter_coupon', { _id: data.id, _operator: context.userId });
     if (result.error) throw new Error(result.error.message);
     return { ok: true };
+  });
+
+async function recoveryFingerprint() {
+  const source = `${getRequestHeader('cf-connecting-ip') ?? getRequestHeader('x-forwarded-for') ?? 'unknown'}|${getRequestHeader('user-agent') ?? ''}`;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+export const requestCouponRecovery = createServerFn({ method: 'POST' })
+  .inputValidator(i => couponRecoverySchema.parse(i))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const result = await supabaseAdmin.rpc('request_promotion_coupon_recovery', { _name: data.name, _phone: data.phone, _fingerprint: await recoveryFingerprint() });
+    if (result.error) throw new Error(result.error.message === 'Muitas solicitações. Tente novamente mais tarde.' ? result.error.message : 'Não foi possível enviar a solicitação. Tente novamente.');
+    // Deliberately identical whether or not the contact owns a coupon.
+    return { ok: true };
+  });
+export const getCounterCouponRecoveries = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await employeeAccess(context, 'counter');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const result = await supabaseAdmin.from('promotion_coupon_recoveries')
+      .select('id,created_at,requested_name,requested_phone,promotion_customers!inner(name,phone)')
+      .eq('status', 'pending').order('created_at').order('id').limit(50);
+    if (result.error) throw new Error('Não foi possível carregar as recuperações de cupom.');
+    return { requests: result.data ?? [] };
+  });
+export const verifyCounterCouponRecovery = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(i => z.object({ id: z.string().uuid() }).strict().parse(i))
+  .handler(async ({ context, data }) => {
+    await employeeAccess(context, 'counter');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const result = await supabaseAdmin.rpc('verify_promotion_coupon_recovery', { _id: data.id, _operator: context.userId });
+    if (result.error) throw new Error(result.error.message);
+    return { coupons: result.data ?? [] };
   });

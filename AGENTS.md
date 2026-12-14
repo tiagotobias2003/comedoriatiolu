@@ -36,3 +36,4 @@
 - Public checkout hours use one timezone-aware shared rule for the countdown and server checks at request entry and before order insertion; staff counter sales remain independent of public ordering hours.
 - My-coupon lookup requires possession of an existing coupon plus matching normalized name and WhatsApp before privileged reads; phone/name alone are not proof of ownership. Return coupon-only DTOs, never contacts or order details.
 - Administrative promotion access rows join coupons by promotion and customer within the existing paginated access query, preserving admin-only authorization.
+- Forgotten coupon recovery is staff-assisted: public name/WhatsApp submissions return a generic response and never reveal codes; counter operators must explicitly confirm identity before coupon codes are released, with no automatic customer messaging.

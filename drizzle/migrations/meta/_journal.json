@@ -148,6 +148,13 @@
       "when": 1797083556969,
       "tag": "0020_promotion_coupons_and_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797249675451,
+      "tag": "0021_coupon_recovery_staff_verification",
+      "breakpoints": true
     }
   ]
 }

@@ -39,3 +39,4 @@
 - [ ] Desconto automático no carrinho e comprovante térmico com valores líquidos
 - [ ] Verificar promoções, carrinho, resgate e impressão
 - [x] Cupons nos dados de Acessos e consulta protegida “Meus códigos promocionais” no carrinho — consulta, aplicação e rejeição de código inválido verificadas no navegador; 87 testes passaram
+- [x] Recuperação de cupom esquecido com nome e WhatsApp, conferência humana no Balcão e liberação sem mensagens automáticas — solicitação, ausência de código na resposta pública, confirmação do operador e cópia testadas no navegador; 88 testes passaram

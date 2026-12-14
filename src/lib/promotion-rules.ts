@@ -56,6 +56,7 @@ export const couponQuoteSchema = z.object({
 }).strict();
 
 export const myCouponsSchema = couponQuoteSchema.omit({ subtotal: true });
+export const couponRecoverySchema = myCouponsSchema.omit({ code: true }).strict();
 export function matchesPromotionContact(storedName: string, storedPhone: string, name: string, phone: string) {
   const normalize = (v: string) => v.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
   return normalize(storedName) === normalize(name) && storedPhone === phone;

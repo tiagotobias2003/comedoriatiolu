@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Gift } from 'lucide-react';
-import { getMyPromotionCoupons } from '@/lib/promotions.functions';
-import { myCouponsSchema } from '@/lib/promotion-rules';
+import { Gift, KeyRound } from 'lucide-react';
+import { getMyPromotionCoupons, requestCouponRecovery } from '@/lib/promotions.functions';
+import { couponRecoverySchema, myCouponsSchema } from '@/lib/promotion-rules';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,8 +11,12 @@ const date = (v: string) => new Date(v).toLocaleString('pt-BR', { timeZone: 'Ame
 const money = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v / 100);
 export function MyPromotionCoupons({ name, phone, onApply }: { name: string; phone: string; onApply: (code: string) => void }) {
   const [open, setOpen] = useState(false), [code, setCode] = useState(''), [proof, setProof] = useState('');
-  const load = useServerFn(getMyPromotionCoupons);
+  const [recoveryOpen, setRecoveryOpen] = useState(false), [sentContact, setSentContact] = useState('');
+  const load = useServerFn(getMyPromotionCoupons), recover = useServerFn(requestCouponRecovery);
   const valid = myCouponsSchema.safeParse({ name, phone, code }).success;
+  const validContact = couponRecoverySchema.safeParse({ name, phone }).success;
+  const contactKey = `${name}|${phone}`;
+  const recovery = useMutation({ mutationFn: recover, onSuccess: () => setSentContact(contactKey) });
   const query = useQuery({ queryKey: ['my-promotion-coupons', proof, name, phone], queryFn: () => load({ data: { name, phone, code: proof } }), enabled: open && !!proof && myCouponsSchema.safeParse({ name, phone, code: proof }).success, retry: false, staleTime: 0 });
   return <section className="rounded-xl border-2 border-primary/30 p-4" aria-label="Meus códigos promocionais">
     <Button type="button" variant="outline" className="h-auto w-full whitespace-normal" aria-expanded={open} onClick={() => setOpen(!open)}><Gift/>Meus códigos promocionais</Button>
@@ -34,6 +38,16 @@ export function MyPromotionCoupons({ name, phone, onApply }: { name: string; pho
           {c.status === 'Válido' && <Button type="button" className="mt-2" onClick={() => onApply(c.code)}>Aplicar este cupom</Button>}
         </article>)}
       </>}
+      <div className="border-t pt-3">
+        <Button type="button" variant="ghost" className="h-auto whitespace-normal px-0" aria-expanded={recoveryOpen} onClick={() => setRecoveryOpen(!recoveryOpen)}><KeyRound/>Perdi ou não lembro meu código</Button>
+        {recoveryOpen && <div className="mt-2 rounded-lg bg-muted p-3">
+          <p className="text-sm">Usaremos o nome e o WhatsApp preenchidos no carrinho para pedir uma conferência à equipe. Esses dados sozinhos não liberam o cupom.</p>
+          {!validContact && <p className="mt-2 text-sm font-bold text-destructive">Preencha seu nome completo e um WhatsApp válido com DDD.</p>}
+          <Button type="button" variant="outline" className="mt-3" disabled={!validContact || recovery.isPending} onClick={() => recovery.mutate({ data: { name, phone } })}>{recovery.isPending ? 'Enviando solicitação...' : 'Solicitar conferência pela equipe'}</Button>
+          {recovery.error && <p role="alert" className="mt-2 text-sm text-destructive">{recovery.error.message}</p>}
+          {sentContact === contactKey && <div role="status" className="mt-3 text-sm font-bold text-primary"><p>Solicitação enviada para a equipe da Comedoria.</p><p className="mt-1 font-normal text-foreground">Após a conferência no Balcão, informe o código recebido no campo de cupom antes de finalizar o pedido para obter o desconto. Nenhum código será enviado automaticamente.</p></div>}
+        </div>}
+      </div>
     </div>}
   </section>;
 }

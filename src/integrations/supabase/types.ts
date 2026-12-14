@@ -571,6 +571,51 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_coupon_recoveries: {
+        Row: {
+          created_at: string
+          customer_id: string
+          fingerprint: string
+          id: string
+          requested_name: string
+          requested_phone: string
+          status: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_id: string
+          fingerprint: string
+          id?: string
+          requested_name: string
+          requested_phone: string
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          fingerprint?: string
+          id?: string
+          requested_name?: string
+          requested_phone?: string
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_coupon_recoveries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "promotion_customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       promotion_coupons: {
         Row: {
           code: string
@@ -1090,6 +1135,20 @@ export type Database = {
       request_employee_access: {
         Args: { _role: string; _unit_id: string }
         Returns: undefined
+      }
+      request_promotion_coupon_recovery: {
+        Args: { _fingerprint: string; _name: string; _phone: string }
+        Returns: undefined
+      }
+      verify_promotion_coupon_recovery: {
+        Args: { _id: string; _operator: string }
+        Returns: {
+          active: boolean
+          code: string
+          expires_at: string
+          promotion_name: string
+          redeemed_at: string
+        }[]
       }
     }
     Enums: {

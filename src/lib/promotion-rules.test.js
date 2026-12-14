@@ -74,6 +74,13 @@ test('consulta compara nome normalizado e telefone exato do titular', async () =
   expect(matchesPromotionContact('José Silva','5582999991234','Outra Pessoa','5582999991234')).toBe(false);
   expect(matchesPromotionContact('José Silva','5582999991234','José Silva','5582999990000')).toBe(false);
 });
+test('recuperação aceita apenas nome e WhatsApp, sem código ou dados extras', async () => {
+  const { couponRecoverySchema } = await import('./promotion-rules');
+  expect(couponRecoverySchema.parse({name:' José  Silva ',phone:'(82) 99999-1234'})).toEqual({name:'José  Silva',phone:'5582999991234'});
+  expect(couponRecoverySchema.safeParse({name:'',phone:'(82) 99999-1234'}).success).toBe(false);
+  expect(couponRecoverySchema.safeParse({name:'José Silva',phone:'123'}).success).toBe(false);
+  expect(couponRecoverySchema.safeParse({name:'José Silva',phone:'(82) 99999-1234',code:'TL-ABCD2345'}).success).toBe(false);
+});
 test('cupom distingue válidos, utilizados, expirados e encerrados', async () => {
   const { couponStatus } = await import('./promotion-rules');
   expect(couponStatus(null,true,null)).toBe('Válido');
