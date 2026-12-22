@@ -40,3 +40,4 @@
 - [ ] Verificar promoções, carrinho, resgate e impressão
 - [x] Cupons nos dados de Acessos e consulta protegida “Meus códigos promocionais” no carrinho — consulta, aplicação e rejeição de código inválido verificadas no navegador; 87 testes passaram
 - [x] Recuperação de cupom esquecido com nome e WhatsApp, conferência humana no Balcão e liberação sem mensagens automáticas — solicitação, ausência de código na resposta pública, confirmação do operador e cópia testadas no navegador; 88 testes passaram
+- [x] WhatsApp com ícone oficial flutuante no cardápio e compacto no carrinho; horário e cabeçalho do carrinho reduzidos — rolagem, abertura do contato e finalização conferidas no celular

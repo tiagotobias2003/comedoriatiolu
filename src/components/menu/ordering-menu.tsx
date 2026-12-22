@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bike, Check, ChevronRight, ClipboardList, LogIn, MessageCircle, Minus, Plus, ShoppingBasket, Store, Trash2 } from "lucide-react";
+import { Bike, Check, ChevronRight, ClipboardList, LogIn, Minus, Plus, ShoppingBasket, Store, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,6 +21,7 @@ import { extrasForCategory } from "@/lib/extra-rules";
 import { ReviewInvite } from "@/components/menu/review-invite";
 import { saveTrackedOrder } from "@/components/menu/order-tracking";
 import { OrderingHoursStatus, useOrderingHours } from "@/components/menu/ordering-hours-status";
+import { WhatsAppContactLink } from "@/components/menu/whatsapp-contact";
 import { assertOrderingOpen } from "@/lib/ordering-hours";
 import logoAsset from "@/assets/tio-lu-logo.png.asset.json";
 import coverImage from "@/assets/cardapio-capa-regional.jpg";
@@ -40,10 +41,6 @@ type MenuItem = MenuData["items"][number];
 type ExtraItem = MenuData["extras"][number];
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
-
-function RestaurantContactButton() {
-  return <Button asChild variant="outline" size="touch" className="shrink-0"><a href="https://wa.me/5582988020681" target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true"/>Fale conosco</a></Button>;
-}
 
 export function OrderingMenu({ data }: { data: MenuData }) {
   const hours = useOrderingHours();
@@ -134,6 +131,7 @@ export function OrderingMenu({ data }: { data: MenuData }) {
         </div>
       </div>
     </header>
+    <WhatsAppContactLink floating />
 
     <section aria-labelledby="menu-cover-title" className="bg-primary px-4 pb-4 pt-22 sm:px-8 sm:pb-8 sm:pt-24">
       <div className="mx-auto grid h-[500px] max-w-7xl grid-cols-2 grid-rows-2 gap-2 overflow-hidden sm:h-[620px] sm:gap-4">
@@ -152,7 +150,6 @@ export function OrderingMenu({ data }: { data: MenuData }) {
     </section>
 
     <OrderingHoursStatus hours={hours}/>
-    <div className="border-b bg-card px-5 py-4 sm:px-8"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted-foreground">Precisa de ajuda? Fale com o restaurante pelo WhatsApp.</p><RestaurantContactButton/></div></div>
 
     {highlights.length>0&&<section id="destaques" className="bg-card px-5 py-14 sm:px-8 lg:py-20">
       <div className="mx-auto max-w-7xl"><SectionTitle step="★" script="Para aproveitar" title="Combos e destaques" />
@@ -212,8 +209,8 @@ export function OrderingMenu({ data }: { data: MenuData }) {
       </>}
     </DialogContent></Dialog>
 
-    <Sheet open={cartOpen} onOpenChange={(open) => { setCartOpen(open); if (!open) setCheckout(false); }}><SheetContent className="menu-theme flex w-full flex-col bg-background p-0 sm:max-w-xl"><SheetHeader className="border-b p-6 text-left"><SheetTitle className="font-menu-display text-3xl">Carrinho de compras</SheetTitle><SheetDescription>{cartCount ? `${cartCount} item(ns) no carrinho` : "Seu carrinho está vazio."}</SheetDescription><RestaurantContactButton/></SheetHeader>
-      <OrderingHoursStatus hours={hours}/><div className="min-h-0 flex-1 overflow-y-auto p-5">{plate && <PlateCartSelection options={data.options} quantities={plateQuantities} setQuantities={setPlateQuantities} notes={plateNotes} setNotes={setPlateNotes} />}{cartCount === 0 ? <div className="grid min-h-64 place-items-center text-center text-muted-foreground"><div><ShoppingBasket className="mx-auto mb-3 size-12"/><p>Nenhum item selecionado.</p></div></div> : <div className="space-y-3">{cart.map((item)=><article key={item.key} className="rounded-xl border bg-card p-4"><div className="flex gap-3"><div className="min-w-0 flex-1"><h3 className="font-extrabold">{item.name}</h3>{item.selectionNames.length>0&&<p className="mt-1 text-xs text-muted-foreground">{item.selectionNames.join(" · ")}</p>}<p className="mt-2 font-bold text-primary">{money(item.priceCents*item.quantity)}</p></div><Button variant="ghost" size="icon" aria-label={`Remover ${item.name}`} onClick={()=>setCart((current)=>current.filter((entry)=>entry.key!==item.key))}><Trash2/></Button></div><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Diminuir" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:Math.max(1,entry.quantity-1)}:entry))}><Minus/></Button><span className="w-8 text-center font-extrabold">{item.quantity}</span><Button variant="outline" size="icon" aria-label="Aumentar" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:entry.quantity+1}:entry))}><Plus/></Button></div></article>)}</div>}{checkout && cartCount > 0 && <section className="mt-6 border-t pt-5"><h3 className="mb-5 font-menu-display text-2xl font-bold">Finalizar pedido</h3>      <form onSubmit={submitOrder} onChange={e => { const target = e.target; if (target instanceof HTMLInputElement) { if (target.name === 'customerName') setCustomerName(target.value); if (target.name === 'customerPhone') setCustomerPhone(target.value); } }} className="space-y-5">{table&&<p role="status" className="rounded-xl border-2 border-primary bg-primary/10 p-3 text-center text-lg font-extrabold text-primary">Pedido para a {table.label}</p>}<div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
+    <Sheet open={cartOpen} onOpenChange={(open) => { setCartOpen(open); if (!open) setCheckout(false); }}><SheetContent className="menu-theme flex w-full flex-col bg-background p-0 sm:max-w-xl"><SheetHeader className="border-b px-4 py-4 text-left"><SheetTitle className="pr-10 font-menu-display text-2xl">Carrinho de compras</SheetTitle><div className="flex items-center justify-between gap-3"><SheetDescription className="text-xs sm:text-sm">{cartCount ? `${cartCount} item(ns) no carrinho` : "Seu carrinho está vazio."}</SheetDescription><WhatsAppContactLink/></div></SheetHeader>
+      <OrderingHoursStatus hours={hours}/><div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{plate && <PlateCartSelection options={data.options} quantities={plateQuantities} setQuantities={setPlateQuantities} notes={plateNotes} setNotes={setPlateNotes} />}{cartCount === 0 ? <div className="grid min-h-64 place-items-center text-center text-muted-foreground"><div><ShoppingBasket className="mx-auto mb-3 size-12"/><p>Nenhum item selecionado.</p></div></div> : <div className="space-y-3">{cart.map((item)=><article key={item.key} className="rounded-xl border bg-card p-4"><div className="flex gap-3"><div className="min-w-0 flex-1"><h3 className="font-extrabold">{item.name}</h3>{item.selectionNames.length>0&&<p className="mt-1 text-xs text-muted-foreground">{item.selectionNames.join(" · ")}</p>}<p className="mt-2 font-bold text-primary">{money(item.priceCents*item.quantity)}</p></div><Button variant="ghost" size="icon" aria-label={`Remover ${item.name}`} onClick={()=>setCart((current)=>current.filter((entry)=>entry.key!==item.key))}><Trash2/></Button></div><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Diminuir" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:Math.max(1,entry.quantity-1)}:entry))}><Minus/></Button><span className="w-8 text-center font-extrabold">{item.quantity}</span><Button variant="outline" size="icon" aria-label="Aumentar" onClick={()=>setCart((current)=>current.map((entry)=>entry.key===item.key?{...entry,quantity:entry.quantity+1}:entry))}><Plus/></Button></div></article>)}</div>}{checkout && cartCount > 0 && <section className="mt-6 border-t pt-5"><h3 className="mb-5 font-menu-display text-2xl font-bold">Finalizar pedido</h3>      <form onSubmit={submitOrder} onChange={e => { const target = e.target; if (target instanceof HTMLInputElement) { if (target.name === 'customerName') setCustomerName(target.value); if (target.name === 'customerPhone') setCustomerPhone(target.value); } }} className="space-y-5">{table&&<p role="status" className="rounded-xl border-2 border-primary bg-primary/10 p-3 text-center text-lg font-extrabold text-primary">Pedido para a {table.label}</p>}<div className="grid grid-cols-2 gap-2"><Choice active={fulfillment==="pickup"} onClick={()=>setFulfillment("pickup")}><Store/> Retirada</Choice><Choice active={fulfillment==="delivery"} onClick={()=>setFulfillment("delivery")}><Bike/> Delivery</Choice></div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" name="customerName" required/><div><Field key={savedPhone} label="WhatsApp (obrigatório)" name="customerPhone" type="tel" required placeholder="(82) 99999-9999" defaultValue={savedPhone} pattern="[\s\d()+\-]{10,24}"/><p className="mt-1 text-xs text-muted-foreground">{savedPhone?"Número do seu cadastro. Você pode alterar.":"Com DDD. Usaremos para falar sobre o pedido."}</p></div></div>
         {fulfillment==="delivery"&&<><div><Label>Bairro</Label><Select value={neighborhoodId} onValueChange={setNeighborhoodId}><SelectTrigger className="mt-2 h-11"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger><SelectContent className="menu-theme">{data.neighborhoods.map((item)=><SelectItem key={item.id} value={item.id}>{item.name} · {money(item.fee_cents)}</SelectItem>)}</SelectContent></Select></div><div className="grid grid-cols-[1fr_100px] gap-3"><Field label="Endereço" name="address" required/><Field label="Número" name="addressNumber" required/></div><Field label="Complemento" name="addressComplement"/></>}
         <MyPromotionCoupons name={customerName} phone={customerPhone || savedPhone} onApply={code => { setCouponInput(code); setAppliedCode(code); }}/>
