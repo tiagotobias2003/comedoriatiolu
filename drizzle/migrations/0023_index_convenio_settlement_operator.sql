@@ -1,0 +1,1 @@
+CREATE INDEX employee_convenio_settlements_created_by_idx ON public.employee_convenio_settlements (created_by);

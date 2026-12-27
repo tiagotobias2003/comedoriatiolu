@@ -67,7 +67,12 @@ export const createEmployee=createServerFn({method:'POST'}).middleware([requireS
   await employeeAccess(context,'administration');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   const created=await supabaseAdmin.auth.admin.createUser({email:data.email,password:data.password,email_confirm:true,user_metadata:{display_name:data.name}});
-  if(created.error||!created.data.user)throw new Error(created.error?.message?.includes('already')?'Já existe uma conta com este e-mail. Use "Liberar colaborador" na lista.':'Não foi possível criar a conta do colaborador.');
+  if(created.error||!created.data.user){
+    console.error('Falha ao criar conta de colaborador:',created.error);
+    const message=created.error?.message??'';
+    if(/already|registered/i.test(message))throw new Error('Já existe uma conta com este e-mail. Use "Liberar colaborador" na lista.');
+    throw new Error('Não foi possível criar a conta do colaborador. Confira o e-mail e tente novamente.');
+  }
   const id=created.data.user.id;
   const profile=await supabaseAdmin.from('profiles').upsert({id,display_name:data.name,phone:data.phone,contact_address:''});
   const access=profile.error?profile:await context.supabase.rpc('manage_employee_access',{_user_id:id,_role:data.role,_status:'approved',_unit_id:data.unitId as string});

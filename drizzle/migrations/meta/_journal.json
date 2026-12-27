@@ -155,6 +155,20 @@
       "when": 1797249675451,
       "tag": "0021_coupon_recovery_staff_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798379833776,
+      "tag": "0022_employee_convenio_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798379844183,
+      "tag": "0023_index_convenio_settlement_operator",
+      "breakpoints": true
     }
   ]
 }

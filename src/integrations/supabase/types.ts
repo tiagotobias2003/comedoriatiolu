@@ -178,6 +178,52 @@ export type Database = {
           },
         ]
       }
+      employee_convenio_settlements: {
+        Row: {
+          created_at: string
+          created_by: string
+          employee_id: string
+          id: string
+          period_end: string
+          period_start: string
+          total_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          employee_id: string
+          id?: string
+          period_end: string
+          period_start: string
+          total_cents: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          employee_id?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          total_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_convenio_settlements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_convenio_settlements_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ingredients: {
         Row: {
           active: boolean
@@ -366,6 +412,8 @@ export type Database = {
         Row: {
           amount_cents: number
           cash_session_id: string | null
+          convenio_employee_id: string | null
+          convenio_settlement_id: string | null
           created_at: string
           id: string
           order_id: string
@@ -375,6 +423,8 @@ export type Database = {
         Insert: {
           amount_cents: number
           cash_session_id?: string | null
+          convenio_employee_id?: string | null
+          convenio_settlement_id?: string | null
           created_at?: string
           id?: string
           order_id: string
@@ -383,6 +433,8 @@ export type Database = {
         Update: {
           amount_cents?: number
           cash_session_id?: string | null
+          convenio_employee_id?: string | null
+          convenio_settlement_id?: string | null
           created_at?: string
           id?: string
           order_id?: string
@@ -394,6 +446,20 @@ export type Database = {
             columns: ["cash_session_id"]
             isOneToOne: false
             referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_payments_convenio_employee_id_fkey"
+            columns: ["convenio_employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_payments_convenio_settlement_fkey"
+            columns: ["convenio_settlement_id"]
+            isOneToOne: false
+            referencedRelation: "employee_convenio_settlements"
             referencedColumns: ["id"]
           },
           {
@@ -1025,6 +1091,14 @@ export type Database = {
         Returns: string
       }
       can_access_unit: { Args: { _unit_id: string }; Returns: boolean }
+      close_employee_convenio_period: {
+        Args: {
+          _employee_id: string
+          _period_end: string
+          _period_start: string
+        }
+        Returns: string
+      }
       deduct_stock_for_order_item: {
         Args: { _order_item_id: string }
         Returns: undefined
