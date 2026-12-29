@@ -21,6 +21,7 @@ const paymentLabels: Record<string, string> = {
   debit_card: "Débito",
   credit_card: "Crédito",
   digital_wallet: "Carteira digital",
+  convenio: "Convênio",
 };
 const statusLabels: Record<string, string> = {
   received: "Recebido",

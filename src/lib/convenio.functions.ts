@@ -24,7 +24,7 @@ async function requireConvenioManager(context: Context) {
 }
 
 async function readAll<T>(
-  read: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>,
+  read: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
   message: string,
 ) {
   const rows: T[] = [];
@@ -96,7 +96,7 @@ export const getEmployeeConvenioDetails = createServerFn({ method: 'GET' })
       supabaseAdmin.from('employee_access').select('role,status').eq('user_id', data.employeeId).maybeSingle(),
     ]);
     if (profile.error || !profile.data) throw new Error('Colaborador não encontrado.');
-    if (access.error) throw new Error('Não foi possível carregar o colaborador.');
+    if (access.error || !access.data) throw new Error('Colaborador não encontrado.');
     const payments = await readAll<PaymentDetail>(
       (from, to) => supabaseAdmin.from('order_payments')
         .select('id,amount_cents,created_at,convenio_settlement_id,orders!inner(id,order_number,status,created_at)')

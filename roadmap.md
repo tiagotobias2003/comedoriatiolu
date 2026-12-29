@@ -41,3 +41,5 @@
 - [x] Cupons nos dados de Acessos e consulta protegida “Meus códigos promocionais” no carrinho — consulta, aplicação e rejeição de código inválido verificadas no navegador; 87 testes passaram
 - [x] Recuperação de cupom esquecido com nome e WhatsApp, conferência humana no Balcão e liberação sem mensagens automáticas — solicitação, ausência de código na resposta pública, confirmação do operador e cópia testadas no navegador; 88 testes passaram
 - [x] WhatsApp com ícone oficial flutuante no cardápio e compacto no carrinho; horário e cabeçalho do carrinho reduzidos — rolagem, abertura do contato e finalização conferidas no celular
+- [x] Convênio no Balcão com colaborador aprovado, consumo individual em Administração/Colaboradores, baixa manual e recibo A4 — cadastro, venda, extrato, impressão e desconto testados no navegador; 93 testes passaram
+- [x] Inserir colaborador: senha forte e unidade ativa validadas com mensagens claras; listas do Balcão e do Convênio atualizadas após o cadastro

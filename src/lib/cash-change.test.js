@@ -34,3 +34,7 @@ test("várias parcelas em dinheiro são somadas e consolidadas",()=>{
   expect(result.changeCents).toBe(1500);
   expect(result.netPayments).toEqual([{method:"cash",amountCents:3500}]);
 });
+test("convênio mantém o colaborador no pagamento líquido",()=>{
+  const result=settlePayments(3500,[{method:"convenio",amountCents:1500,employeeId:"employee-1"},{method:"cash",amountCents:5000,employeeId:null}]);
+  expect(result.netPayments).toEqual([{method:"convenio",amountCents:1500,employeeId:"employee-1"},{method:"cash",amountCents:2000,employeeId:null}]);
+});

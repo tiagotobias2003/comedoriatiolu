@@ -27,7 +27,7 @@ export type TicketOrder = {
   label?: string;
 };
 
-const paymentNames: Record<string, string> = { cash: "Dinheiro", pix: "Pix", debit_card: "Debito", credit_card: "Credito", digital_wallet: "Carteira digital" };
+const paymentNames: Record<string, string> = { cash: "Dinheiro", pix: "Pix", debit_card: "Debito", credit_card: "Credito", digital_wallet: "Carteira digital", convenio: "Convenio" };
 
 export const plain = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "");
 const brl = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",");

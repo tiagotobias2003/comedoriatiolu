@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
-import { personContactSchema, newEmployeeSchema } from './person-contact';
+import { personContactSchema, newEmployeeSchema, employeeCreationMessage } from './person-contact';
 const unitSchema=z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(100),neighborhood:z.string().trim().min(2).max(100),address:z.string().trim().max(240),phone:z.string().trim().max(24),active:z.boolean()});
 export const getAdministration=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  await employeeAccess(context,'administration');
@@ -66,16 +66,27 @@ export const completeDelivery=createServerFn({method:'POST'}).middleware([requir
 export const createEmployee=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>newEmployeeSchema.parse(input)).handler(async({context,data})=>{
   await employeeAccess(context,'administration');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  if(data.unitId){
+    const {data:unit,error}=await supabaseAdmin.from('restaurant_units').select('id').eq('id',data.unitId).eq('active',true).maybeSingle();
+    if(error||!unit)throw new Error('Escolha uma unidade ativa para o colaborador.');
+  }else if(data.role!=='admin'){
+    const {data:activeUnit,error}=await supabaseAdmin.from('restaurant_units').select('id').eq('active',true).limit(1).maybeSingle();
+    if(error)throw new Error('Não foi possível verificar as unidades ativas.');
+    if(activeUnit)throw new Error('Escolha uma unidade ativa para funções que não são Administrador.');
+  }
   const created=await supabaseAdmin.auth.admin.createUser({email:data.email,password:data.password,email_confirm:true,user_metadata:{display_name:data.name}});
   if(created.error||!created.data.user){
-    console.error('Falha ao criar conta de colaborador:',created.error);
-    const message=created.error?.message??'';
-    if(/already|registered/i.test(message))throw new Error('Já existe uma conta com este e-mail. Use "Liberar colaborador" na lista.');
-    throw new Error('Não foi possível criar a conta do colaborador. Confira o e-mail e tente novamente.');
+    console.error('Falha ao criar conta de colaborador:',created.error?.code??'erro desconhecido');
+    throw new Error(employeeCreationMessage(created.error?.message??''));
   }
   const id=created.data.user.id;
   const profile=await supabaseAdmin.from('profiles').upsert({id,display_name:data.name,phone:data.phone,contact_address:''});
   const access=profile.error?profile:await context.supabase.rpc('manage_employee_access',{_user_id:id,_role:data.role,_status:'approved',_unit_id:data.unitId as string});
-  if(access.error){await supabaseAdmin.auth.admin.deleteUser(id);throw new Error('Não foi possível liberar o colaborador. Verifique a unidade escolhida.');}
+  if(access.error){
+    await supabaseAdmin.auth.admin.deleteUser(id);
+    if(/Select unit|Inactive unit/i.test(access.error.message))throw new Error('Escolha uma unidade ativa para o colaborador.');
+    if(/Close cash session first/i.test(access.error.message))throw new Error('Feche o caixa deste colaborador antes de liberar o acesso.');
+    throw new Error('Não foi possível liberar o colaborador. Verifique os dados e tente novamente.');
+  }
   return {ok:true};
 });

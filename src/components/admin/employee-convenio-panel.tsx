@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { closeEmployeeConvenioPeriod, getEmployeeConvenioDetails, getEmployeeConvenioSummary } from '@/lib/convenio.functions';
+import { printConvenioReceipt } from '@/lib/convenio-receipt';
 
 const money = (cents: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 const roleLabels: Record<string, string> = { admin: 'Administrador', gerente: 'Gerente', caixa: 'Caixa', entregador: 'Entregador' };
@@ -17,7 +18,7 @@ function todayInput() {
 }
 function monthStartInput() { return `${todayInput().slice(0, 8)}01`; }
 function dateLabel(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR'); }
-function dateTimeLabel(value: string) { return new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
+function dateTimeLabel(value: string) { return new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Maceio' }); }
 
 export function EmployeeConvenioPanel() {
   const client = useQueryClient();
@@ -28,6 +29,7 @@ export function EmployeeConvenioPanel() {
   const [startDate, setStartDate] = useState(monthStartInput());
   const [endDate, setEndDate] = useState(todayInput());
   const [closedNotice, setClosedNotice] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
   const summary = useQuery({ queryKey: ['employee-convenios'], queryFn: () => loadSummary() });
   const details = useQuery({
     queryKey: ['employee-convenio', selectedId, startDate, endDate],
@@ -51,7 +53,18 @@ export function EmployeeConvenioPanel() {
   function openEmployee(id: string) {
     setSelectedId(id);
     setClosedNotice(false);
+    setPrintError(null);
     closeMutation.reset();
+  }
+
+  function printReceipt() {
+    if (!detail) return;
+    try {
+      printConvenioReceipt({ employeeName: detail.employee.name, startDate, endDate, entries: detail.entries, pendingCents });
+      setPrintError(null);
+    } catch (error) {
+      setPrintError(error instanceof Error ? error.message : 'Não foi possível abrir a impressão.');
+    }
   }
 
   return <section className="mt-8 rounded-lg border bg-card p-5" aria-labelledby="convenio-title">
@@ -91,12 +104,13 @@ export function EmployeeConvenioPanel() {
             <div className="mt-8 grid gap-8 border-t pt-8 text-sm sm:grid-cols-2"><div className="border-t pt-2 text-center">Assinatura do colaborador</div><div className="border-t pt-2 text-center">Assinatura do responsável</div></div>
           </>}
         </div>}
+        {printError && <p role="alert" className="text-sm font-bold text-destructive">{printError}</p>}
         {closedNotice && <p role="status" className="text-sm font-bold text-primary">Período marcado como descontado.</p>}
         {closeMutation.error && <p role="alert" className="text-sm font-bold text-destructive">{closeMutation.error.message}</p>}
         <DialogFooter className="no-print">
           <Button type="button" variant="outline" onClick={() => setSelectedId(null)}>Fechar</Button>
-          <Button type="button" variant="outline" disabled={!detail || !pendingCents || closeMutation.isPending} onClick={() => { if (window.confirm('Confirmar o desconto dos consumos pendentes deste período?')) closeMutation.mutate({ data: { employeeId: detail.employee.id, startDate, endDate } }); }}><Check />{closeMutation.isPending ? 'Fechando...' : 'Marcar como descontado'}</Button>
-          <Button type="button" onClick={() => window.print()} disabled={!detail}><Printer />Imprimir recibo</Button>
+          <Button type="button" variant="outline" disabled={!detail || !pendingCents || closeMutation.isPending} onClick={() => { if (!detail || !pendingCents) return; if (window.confirm('Confirmar o desconto dos consumos pendentes deste período?')) closeMutation.mutate({ data: { employeeId: detail.employee.id, startDate, endDate } }); }}><Check />{closeMutation.isPending ? 'Fechando...' : 'Marcar como descontado'}</Button>
+          <Button type="button" onClick={printReceipt} disabled={!detail}><Printer />Imprimir recibo</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
