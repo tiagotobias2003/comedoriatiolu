@@ -62,3 +62,12 @@ describe("Resumos dos relatórios", () => {
     expect(report.cancelledCount).toBe(1);
   });
 });
+
+ test("O relatório reúne todos os estados, mantendo cancelados fora dos valores", () => {
+  const orders = ["received","confirmed","preparing","ready","out_for_delivery","completed","cancelled"].map(status=>order({status,total_cents:1000}));
+  const summary = summarizeOrders(orders);
+  expect(summary.orderCount+summary.cancelledCount).toBe(7);
+  expect(summary.cancelledCount).toBe(1);
+  expect(summary.totalCents).toBe(6000);
+  expect(summary.averageCents).toBe(1000);
+ });

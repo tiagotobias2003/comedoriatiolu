@@ -1133,6 +1133,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      order_period_summary: {
+        Args: { _end: string; _start: string }
+        Returns: {
+          all_count: number
+          average_cents: number
+          cancelled_count: number
+          counter_cents: number
+          online_cents: number
+          total_cents: number
+          valid_count: number
+        }[]
+      }
       place_online_order: {
         Args: { _items: Json; _order: Json }
         Returns: {

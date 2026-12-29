@@ -43,3 +43,5 @@
 - [x] WhatsApp com ícone oficial flutuante no cardápio e compacto no carrinho; horário e cabeçalho do carrinho reduzidos — rolagem, abertura do contato e finalização conferidas no celular
 - [x] Convênio no Balcão com colaborador aprovado, consumo individual em Administração/Colaboradores, baixa manual e recibo A4 — cadastro, venda, extrato, impressão e desconto testados no navegador; 93 testes passaram
 - [x] Inserir colaborador: senha forte e unidade ativa validadas com mensagens claras; listas do Balcão e do Convênio atualizadas após o cadastro
+
+- [x] Aba Pedidos: dados completos, todos os estados, períodos e impressão PDF A4 — diário, semanal, mensal, personalizado, cancelados, persistência dos filtros e PDF de 5 páginas conferidos no navegador; 94 testes passaram.

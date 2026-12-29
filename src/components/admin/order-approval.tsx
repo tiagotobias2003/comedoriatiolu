@@ -12,7 +12,7 @@ const print=(order:TicketOrder)=>{openRawbt(order);};
 export function OrderApproval(){
   const client=useQueryClient(),fetchOrders=useServerFn(getOrdersForApproval),approve=useServerFn(approveOrder);
   const query=useQuery({queryKey:["approval-orders"],queryFn:()=>cachedFetch("approval-orders",()=>fetchOrders()),refetchInterval:15000});
-  const mutation=useMutation({mutationFn:async(order:TicketOrder&{id:string})=>{await approve({data:{id:order.id}});},onSuccess:()=>{client.invalidateQueries({queryKey:["approval-orders"]});client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["pos"]});}});
+  const mutation=useMutation({mutationFn:async(order:TicketOrder&{id:string})=>{await approve({data:{id:order.id}});},onSuccess:()=>{client.invalidateQueries({queryKey:["approval-orders"]});client.invalidateQueries({queryKey:["kitchen-orders"]});client.invalidateQueries({queryKey:["pos"]});client.invalidateQueries({queryKey:["orders-report"]});}});
   const orders=query.data??[];
   return <section className="mt-4 rounded-lg border bg-card p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">Pedidos aguardando aprovação</h2><span className="rounded-full bg-secondary px-3 py-1 text-sm font-bold">{orders.length}</span></div>

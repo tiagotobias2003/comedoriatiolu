@@ -169,6 +169,13 @@
       "when": 1798379844183,
       "tag": "0023_index_convenio_settlement_operator",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798546315525,
+      "tag": "0024_order_period_summary",
+      "breakpoints": true
     }
   ]
 }

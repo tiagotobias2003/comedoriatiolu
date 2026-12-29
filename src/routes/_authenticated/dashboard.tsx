@@ -14,6 +14,13 @@ import { PosDashboard } from "@/components/admin/pos-dashboard";
 import logoAsset from "@/assets/tio-lu-logo.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  validateSearch: (search: Record<string, unknown>): { dashboardTab?: string; orderPeriod?: string; orderStart?: string; orderEnd?: string; orderOffset?: number } => ({
+    ...(typeof search["dashboardTab"] === "string" ? {dashboardTab:search["dashboardTab"]} : {}),
+    ...(typeof search["orderPeriod"] === "string" ? {orderPeriod:search["orderPeriod"]} : {}),
+    ...(typeof search["orderStart"] === "string" ? {orderStart:search["orderStart"]} : {}),
+    ...(typeof search["orderEnd"] === "string" ? {orderEnd:search["orderEnd"]} : {}),
+    ...(typeof search["orderOffset"] === "number" && Number.isFinite(search["orderOffset"]) ? {orderOffset:search["orderOffset"]} : {}),
+  }),
   head: () => ({ meta: [
     { title: "PDV e Caixa — Comedoria do Tio Lú" },
     { name: "description", content: "Vendas de balcão, pedidos e caixa da equipe da Comedoria do Tio Lú." },

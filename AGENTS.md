@@ -38,3 +38,5 @@
 - Administrative promotion access rows join coupons by promotion and customer within the existing paginated access query, preserving admin-only authorization.
 - Forgotten coupon recovery is staff-assisted: public name/WhatsApp submissions return a generic response and never reveal codes; counter operators must explicitly confirm identity before coupon codes are released, with no automatic customer messaging.
 - Convenio payments carry an approved employee ID through online and offline POS sales; server-side settlement and the admin/manager receipt panel keep salary deductions out of cash totals.
+
+- Order-period totals use a security-invoker database aggregate, while detail pages and full print exports retain caller RLS and stable ordering to avoid capped totals.
