@@ -138,6 +138,7 @@ export type Database = {
       employee_access: {
         Row: {
           approved_by: string | null
+          job_title: string | null
           role: string
           status: string
           unit_id: string | null
@@ -147,6 +148,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           approved_by?: string | null
+          job_title?: string | null
           role?: string
           status?: string
           unit_id?: string | null
@@ -155,6 +157,7 @@ export type Database = {
         }
         Update: {
           approved_by?: string | null
+          job_title?: string | null
           role?: string
           status?: string
           unit_id?: string | null

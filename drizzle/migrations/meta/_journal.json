@@ -183,6 +183,13 @@
       "when": 1798556895453,
       "tag": "0025_fix_online_order_column_ambiguity",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798558407019,
+      "tag": "0026_employee_job_titles_counter_discounts",
+      "breakpoints": true
     }
   ]
 }
