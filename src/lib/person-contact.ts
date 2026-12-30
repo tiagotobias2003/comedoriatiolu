@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { employeeJobTitleSchema } from './employee-job-titles';
 
 // Contact edits deliberately exclude role, approval, unit and login credentials.
 export const personContactSchema = z.object({
@@ -14,6 +15,7 @@ export const newEmployeeSchema = z.object({
   password: z.string().min(8, 'A senha deve ter ao menos 8 caracteres.').max(72).regex(/[A-Za-z]/, 'Inclua ao menos uma letra na senha.').regex(/\d/, 'Inclua ao menos um número na senha.'),
   phone: z.string().trim().max(24),
   role: z.enum(['admin', 'gerente', 'caixa', 'entregador']),
+  jobTitle: employeeJobTitleSchema.default(null),
   unitId: z.string().uuid().nullable(),
 }).strict();
 

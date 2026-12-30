@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { employeeAccess } from './access';
 import { personContactSchema, newEmployeeSchema, employeeCreationMessage } from './person-contact';
+import { employeeJobTitleSchema } from './employee-job-titles';
 const unitSchema=z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(100),neighborhood:z.string().trim().min(2).max(100),address:z.string().trim().max(240),phone:z.string().trim().max(24),active:z.boolean()});
 export const getAdministration=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  await employeeAccess(context,'administration');
@@ -26,10 +27,42 @@ export const savePersonContact=createServerFn({method:'POST'}).middleware([requi
   if(error||!person)throw new Error('Não foi possível salvar os dados desta pessoa.');
   return {ok:true};
 });
-export const saveEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({userId:z.string().uuid(),role:z.enum(['admin','gerente','caixa','entregador']),status:z.enum(['pending','approved','blocked']),unitId:z.string().uuid().nullable()}).parse(input)).handler(async({context,data})=>{
+export const saveEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({userId:z.string().uuid(),role:z.enum(['admin','gerente','caixa','entregador']),status:z.enum(['pending','approved','blocked']),unitId:z.string().uuid().nullable(),jobTitle:employeeJobTitleSchema.default(null)}).parse(input)).handler(async({context,data})=>{
  await employeeAccess(context,'administration');
  const {error}=await context.supabase.rpc('manage_employee_access',{_user_id:data.userId,_role:data.role,_status:data.status,_unit_id:data.unitId as string});
- if(error)throw new Error('Não foi possível liberar o perfil. Escolha uma unidade e feche o caixa do colaborador antes de alterar seu acesso.');return {ok:true};
+ if(error){
+  if(/Close cash session first/i.test(error.message))throw new Error('Feche o caixa deste colaborador antes de alterar seu acesso.');
+  if(/Select unit|Inactive unit/i.test(error.message))throw new Error('Escolha uma unidade ativa para funções que não são Administrador.');
+  if(/Last administrator/i.test(error.message))throw new Error('Cadastre outro administrador antes de remover o último acesso administrativo.');
+  if(/Cannot change own access/i.test(error.message))throw new Error('Você não pode alterar seu próprio acesso.');
+  throw new Error('Não foi possível liberar o perfil. Confira os dados e tente novamente.');
+ }
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const category=await supabaseAdmin.from('employee_access').update({job_title:data.jobTitle}).eq('user_id',data.userId);
+ if(category.error)throw new Error('O acesso foi salvo, mas a categoria não pôde ser atualizada. Tente novamente.');
+ return {ok:true};
+});
+
+export const deleteEmployee=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({userId:z.string().uuid()}).strict().parse(input)).handler(async({context,data})=>{
+ await employeeAccess(context,'administration');
+ if(data.userId===context.userId)throw new Error('Você não pode excluir seu próprio acesso.');
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const target=await supabaseAdmin.from('employee_access').select('user_id,role,status').eq('user_id',data.userId).maybeSingle();
+ if(target.error)throw new Error('Não foi possível conferir o colaborador.');
+ if(!target.data)throw new Error('Este colaborador já foi removido.');
+ if(target.data.role==='admin'&&target.data.status==='approved'){
+  const admins=await supabaseAdmin.from('employee_access').select('user_id',{head:true,count:'exact'}).eq('role','admin').eq('status','approved');
+  if(admins.error)throw new Error('Não foi possível conferir os administradores.');
+  if((admins.count??0)<=1)throw new Error('Cadastre outro administrador antes de excluir o último acesso administrativo.');
+ }
+ if(target.data.role==='caixa'&&target.data.status==='approved'){
+  const sessions=await supabaseAdmin.from('cash_sessions').select('id',{head:true,count:'exact'}).eq('operator_id',data.userId).eq('status','open');
+  if(sessions.error)throw new Error('Não foi possível conferir o caixa do colaborador.');
+  if((sessions.count??0)>0)throw new Error('Feche o caixa deste colaborador antes de excluir seu acesso.');
+ }
+ const removed=await supabaseAdmin.from('employee_access').delete().eq('user_id',data.userId);
+ if(removed.error)throw new Error('Não foi possível excluir o acesso do colaborador.');
+ return {ok:true};
 });
 export const requestEmployeeAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({role:z.enum(['gerente','caixa','entregador']),unitId:z.string().uuid().nullable()}).parse(input)).handler(async({context,data})=>{
  const {error}=await context.supabase.rpc('request_employee_access',{_role:data.role,_unit_id:data.unitId as string});if(error)throw new Error('Não foi possível enviar a solicitação.');return {ok:true};
@@ -87,6 +120,11 @@ export const createEmployee=createServerFn({method:'POST'}).middleware([requireS
     if(/Select unit|Inactive unit/i.test(access.error.message))throw new Error('Escolha uma unidade ativa para o colaborador.');
     if(/Close cash session first/i.test(access.error.message))throw new Error('Feche o caixa deste colaborador antes de liberar o acesso.');
     throw new Error('Não foi possível liberar o colaborador. Verifique os dados e tente novamente.');
+  }
+  const category=await supabaseAdmin.from('employee_access').update({job_title:data.jobTitle}).eq('user_id',id);
+  if(category.error){
+    await supabaseAdmin.auth.admin.deleteUser(id);
+    throw new Error('Não foi possível salvar a categoria do colaborador. Tente novamente.');
   }
   return {ok:true};
 });
