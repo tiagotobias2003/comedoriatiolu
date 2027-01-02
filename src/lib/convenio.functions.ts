@@ -5,9 +5,9 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Database } from '@/integrations/supabase/types';
 import { employeeAccess } from '@/lib/access';
 import { getReportRange } from '@/lib/report-rules';
+import { buildConvenioSummary } from '@/lib/convenio-rules';
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
-type PaymentSummary = { convenio_employee_id: string | null; amount_cents: number; created_at: string; orders: { status: string } };
 type PaymentDetail = {
   id: string;
   amount_cents: number;
@@ -53,10 +53,7 @@ export const getEmployeeConvenioSummary = createServerFn({ method: 'GET' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const access = await supabaseAdmin.from('employee_access').select('user_id,role,status').neq('status', 'pending').order('user_id');
     if (access.error) throw new Error('Não foi possível carregar os colaboradores.');
-    const ids = (access.data ?? []).map((row) => row.user_id);
-    const people = ids.length ? await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids) : { data: [], error: null };
-    if (people.error) throw new Error('Não foi possível carregar os nomes dos colaboradores.');
-    const payments = await readAll<PaymentSummary>(
+    const payments = await readAll<Parameters<typeof buildConvenioSummary>[2][number]>(
       (from, to) => supabaseAdmin.from('order_payments')
         .select('convenio_employee_id,amount_cents,created_at,orders!inner(status)')
         .eq('payment_method', 'convenio')
@@ -66,22 +63,13 @@ export const getEmployeeConvenioSummary = createServerFn({ method: 'GET' })
         .range(from, to),
       'Não foi possível calcular os consumos pendentes.',
     );
-    const pending = new Map<string, { totalCents: number; lastConsumptionAt: string | null }>();
-    for (const payment of payments) {
-      if (!payment.convenio_employee_id || payment.orders.status === 'cancelled') continue;
-      const current = pending.get(payment.convenio_employee_id) ?? { totalCents: 0, lastConsumptionAt: null };
-      current.totalCents += payment.amount_cents;
-      if (!current.lastConsumptionAt || payment.created_at > current.lastConsumptionAt) current.lastConsumptionAt = payment.created_at;
-      pending.set(payment.convenio_employee_id, current);
-    }
-    return (access.data ?? []).map((row) => ({
-      id: row.user_id,
-      name: people.data?.find((person) => person.id === row.user_id)?.display_name ?? 'Colaborador',
-      role: row.role,
-      status: row.status,
-      pendingCents: pending.get(row.user_id)?.totalCents ?? 0,
-      lastConsumptionAt: pending.get(row.user_id)?.lastConsumptionAt ?? null,
-    }));
+    const ids = [...new Set([
+      ...(access.data ?? []).map((row) => row.user_id),
+      ...payments.map((payment) => payment.convenio_employee_id).filter((id): id is string => Boolean(id)),
+    ])];
+    const people = ids.length ? await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids) : { data: [], error: null };
+    if (people.error) throw new Error('Não foi possível carregar os nomes dos colaboradores.');
+    return buildConvenioSummary(access.data ?? [], people.data ?? [], payments);
   });
 
 export const getEmployeeConvenioDetails = createServerFn({ method: 'GET' })
@@ -96,7 +84,7 @@ export const getEmployeeConvenioDetails = createServerFn({ method: 'GET' })
       supabaseAdmin.from('employee_access').select('role,status').eq('user_id', data.employeeId).maybeSingle(),
     ]);
     if (profile.error || !profile.data) throw new Error('Colaborador não encontrado.');
-    if (access.error || !access.data) throw new Error('Colaborador não encontrado.');
+    if (access.error) throw new Error('Não foi possível conferir o acesso do colaborador.');
     const payments = await readAll<PaymentDetail>(
       (from, to) => supabaseAdmin.from('order_payments')
         .select('id,amount_cents,created_at,convenio_settlement_id,orders!inner(id,order_number,status,created_at)')
@@ -107,6 +95,7 @@ export const getEmployeeConvenioDetails = createServerFn({ method: 'GET' })
         .range(from, to),
       'Não foi possível carregar o extrato do colaborador.',
     );
+    if (!access.data && !payments.length) throw new Error('Colaborador não encontrado.');
     const filtered = payments.filter((payment) => {
       if (payment.orders.status === 'cancelled') return false;
       if (!range) return true;
@@ -127,7 +116,7 @@ export const getEmployeeConvenioDetails = createServerFn({ method: 'GET' })
       'Não foi possível carregar os fechamentos do colaborador.',
     );
     return {
-      employee: { id: profile.data.id, name: profile.data.display_name, role: access.data?.role ?? null },
+      employee: { id: profile.data.id, name: profile.data.display_name, role: access.data?.role ?? null, status: access.data?.status ?? 'removed' },
       period: { startDate: data.startDate ?? null, endDate: data.endDate ?? null },
       entries: filtered.map((payment) => ({
         id: payment.id,

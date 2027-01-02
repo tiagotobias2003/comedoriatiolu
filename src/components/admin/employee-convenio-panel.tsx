@@ -76,10 +76,10 @@ export function EmployeeConvenioPanel() {
     {summary.error && <p role="alert" className="mt-4 text-sm font-bold text-destructive">{summary.error.message}</p>}
     {summary.data && <div className="mt-4 divide-y">
       {summary.data.map((employee) => <div key={employee.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-        <div><strong>{employee.name}</strong><p className="text-sm text-muted-foreground">{roleLabels[employee.role] ?? employee.role} · {employee.status === 'approved' ? 'Aprovado' : 'Bloqueado'}</p></div>
+        <div><strong>{employee.name}</strong><p className="text-sm text-muted-foreground">{employee.role ? roleLabels[employee.role] ?? employee.role : 'Ex-colaborador'} · {employee.status === 'removed' ? 'Acesso removido' : employee.status === 'approved' ? 'Aprovado' : 'Bloqueado'}</p></div>
         <div className="flex items-center gap-3"><div className="text-right"><strong>{money(employee.pendingCents)}</strong><p className="text-xs text-muted-foreground">pendente</p></div><Button variant="outline" size="sm" onClick={() => openEmployee(employee.id)}><FileText />Ver consumo</Button></div>
       </div>)}
-      {!summary.data.length && <p className="py-6 text-sm text-muted-foreground">Nenhum colaborador com acesso registrado.</p>}
+      {!summary.data.length && <p className="py-6 text-sm text-muted-foreground">Nenhum colaborador ou consumo pendente registrado.</p>}
     </div>}
 
     <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) setSelectedId(null); }}>
